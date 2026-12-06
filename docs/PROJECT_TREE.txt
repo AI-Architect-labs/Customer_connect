@@ -1,0 +1,137 @@
+customer-connect/
+- .env.example
+- .gitignore
+- DEPENDENCIES.md
+- Makefile
+- README.md
+- SPEC.md
+- apps/
+  - SPEC.md
+  - __init__.py
+  - backend/
+    - SPEC.md
+    - __init__.py
+    - app/
+      - SPEC.md
+      - __init__.py
+      - api/
+        - SPEC.md
+        - __init__.py
+        - deps.py
+        - router.py
+        - routes/
+          - SPEC.md
+          - __init__.py
+          - auth.py
+          - health.py
+          - orders.py
+          - products.py
+          - vendors.py
+      - core/
+        - SPEC.md
+        - __init__.py
+        - config.py
+        - security.py
+      - db/
+        - SPEC.md
+        - __init__.py
+        - base.py
+        - session.py
+      - main.py
+      - models/
+        - SPEC.md
+        - __init__.py
+        - order.py
+        - product.py
+        - user.py
+        - vendor.py
+      - repositories/
+        - SPEC.md
+        - __init__.py
+        - products.py
+        - vendors.py
+      - schemas/
+        - SPEC.md
+        - __init__.py
+        - auth.py
+        - order.py
+        - product.py
+        - vendor.py
+      - services/
+        - SPEC.md
+        - __init__.py
+        - slug.py
+        - whatsapp.py
+    - tests/
+      - SPEC.md
+      - __init__.py
+      - test_slug.py
+      - test_whatsapp.py
+  - frontend/
+    - .env.local.example
+    - SPEC.md
+    - app/
+      - SPEC.md
+      - brand-board/
+        - SPEC.md
+        - page.tsx
+      - globals.css
+      - layout.tsx
+      - page.tsx
+      - stores/
+        - SPEC.md
+        - [slug]/
+          - OrderButton.tsx
+          - SPEC.md
+          - page.tsx
+      - vendor/
+        - SPEC.md
+        - dashboard/
+          - SPEC.md
+          - page.tsx
+        - login/
+          - SPEC.md
+          - page.tsx
+        - register/
+          - SPEC.md
+          - page.tsx
+    - lib/
+      - SPEC.md
+      - api.ts
+      - types.ts
+    - next-env.d.ts
+    - next.config.ts
+    - package.json
+    - tsconfig.json
+- data/
+  - SPEC.md
+  - uploads/
+    - .gitkeep
+    - SPEC.md
+- docker-compose.yml
+- docs/
+  - API_SPEC.md
+  - ARCHITECTURE.md
+  - ASSUMPTIONS_AND_GAPS.md
+  - CHANGE_PROCESS.md
+  - FOLDER_INVENTORY.json
+  - KNOWLEDGE_TRANSFER.md
+  - PRODUCT_SPEC.md
+  - PROJECT_STATUS.md
+  - SPEC.md
+  - source/
+    - CUSTOMER_CONNECT_v0.1.docx
+    - SPEC.md
+- infra/
+  - SPEC.md
+  - docker/
+    - README.md
+    - SPEC.md
+- requirements.txt
+- scripts/
+  - SPEC.md
+  - check_specs.py
+- tests/
+  - SPEC.md
+  - __init__.py
+  - test_repository_contract.py
