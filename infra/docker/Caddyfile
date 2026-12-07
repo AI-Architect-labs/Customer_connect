@@ -1,0 +1,22 @@
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+	request_body {
+		max_size 6MiB
+	}
+	@backend path /api/* /media/products/*
+	handle @backend {
+		reverse_proxy api:8000
+	}
+	handle /media/* {
+		respond 404
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

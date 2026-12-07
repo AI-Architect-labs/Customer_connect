@@ -1,7 +1,3 @@
-# Uploads — Folder Spec
+# Product image storage
 
-## Purpose
-Local MVP product-image storage served by FastAPI under `/media`.
-
-## Constraints
-JPEG, PNG and WebP only; maximum 5 MB per upload. Production should replace this filesystem implementation with S3/GCS/Azure Blob or another managed object store.
+JPEG, PNG and WebP inputs are decoded and re-encoded with Pillow. Each upload has a generated vendor-specific path. FastAPI serves only recognized product-image names. The production media volume persists across application releases. Refer to docs/OPERATIONS.md for coordinated backups and restore.

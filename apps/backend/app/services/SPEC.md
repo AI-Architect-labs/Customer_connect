@@ -1,7 +1,3 @@
-# Business services — Folder Spec
+# Backend services
 
-## Purpose
-Pure/reusable domain logic such as slug creation and WhatsApp deep-link generation.
-
-## Knowledge-transfer rule
-Update this file whenever this folder gains or loses a responsibility, a key dependency, or an important operational assumption.
+Slug generation, WhatsApp phone and message composition, image validation and managed media URLs. Handoff generation never sends a message. Media uses Pillow to enforce the pixel budget, downscale and re-encode uploads. Check docs/WHATSAPP.md for the click-to-chat contract.

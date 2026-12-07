@@ -1,44 +1,48 @@
 # Architecture
 
-## Shape
+## Request flow
 
-```text
-Browser / Mobile Web
-        |
-        v
-Next.js frontend  ---- public/server fetch ----> FastAPI backend
-                                                |
-                                                v
-                                         SQLAlchemy ORM
-                                                |
-                              SQLite (local) / PostgreSQL (team/prod)
-                                                |
-Order creation ---------------------------------+
-        |
-        v
-WhatsApp deep link -> direct customer/vendor conversation
+```mermaid
+flowchart LR
+    B[Customer or vendor browser] --> C[Caddy / HTTPS]
+    C -->|pages and assets| W[Next.js App Router]
+    C -->|API and managed media| A[FastAPI]
+    W -->|server-side catalogue reads| A
+    A -->|SQLAlchemy| D[(PostgreSQL)]
+    A --> M[(Persistent product media)]
+    B -->|customer sends prepared text| WA[WhatsApp]
 ```
 
-## Multi-vendor data model
-A shared database is used with `vendor_id` ownership keys on vendor-owned data. This is easier to operate and scale than one physical database per vendor while still preserving logical data isolation. If hard tenant isolation becomes a regulatory/business requirement, the persistence strategy can be revisited.
+Development uses Next.js rewrites and SQLite. Public pages request fresh catalogue data. The marketplace, Brand Board and vendor catalogues use bounded pagination with a one-row lookahead. Storefronts support search and vendor demonstration video URLs. The server returns public and owner-specific profile contracts.
 
-## Vendor-specific website
-The MVP maps a store to `/stores/{vendor_slug}`. This provides a stable tenant-specific web location now. A future edge/domain-routing layer can map `vendor-domain.com` to the same slug without rewriting product logic.
+## Data ownership
 
-## Backend boundaries
-- `api/`: HTTP only.
-- `schemas/`: input/output contracts.
-- `models/`: persistence shapes.
-- `repositories/`: repeatable database access patterns.
-- `services/`: business logic that is not HTTP or database plumbing.
-- `core/`: settings and security primitives.
+```mermaid
+erDiagram
+    USERS ||--o{ AUTH_SESSIONS : authorizes
+    USERS ||--o{ VENDORS : owns
+    VENDORS ||--o{ PRODUCTS : lists
+    VENDORS ||--o{ ORDERS : receives
+    PRODUCTS ||--o{ ORDERS : requested_in
+```
 
-## Frontend boundaries
-- `app/`: routes and UI composition.
-- `lib/`: API client and shared TypeScript contracts.
+Registration creates one vendor and owner in a transaction. Email and storefront slug are unique. An order belongs to one product and vendor, retains unit price and total, and can carry a unique request-key digest for safe retries. Catalogue retirement preserves order references. Availability is an in-stock flag. Owner, visibility and ID indexes support catalogue and inbox pagination. Measure substring search with the actual catalogue before adding a search engine.
 
-## Media storage
-Local development stores uploaded product images in `data/uploads` and serves them at `/media`. This keeps the MVP runnable without cloud credentials. Production should use managed object storage and CDN delivery.
+## Components
 
-## Security baseline
-Passwords are hashed; access is via bearer JWT; write operations are vendor-scoped. Production must replace the default JWT secret, terminate TLS, use managed PostgreSQL, add rate limiting, add audit logs, and use secure secret management.
+| Folder | Responsibility |
+|---|---|
+| `apps/backend/app/api` | Routing, identity dependencies, ownership checks and transactions |
+| `core`, `db`, `models`, `schemas` under the backend | Settings, authentication, abuse limits, database connections and public/private contracts |
+| `repositories`, `services` | Queries, slugs, phone normalization, image decoding and handoff formatting |
+| `apps/frontend/app` | Server-rendered discovery, stores and detail views, interactive vendor forms and guest orders |
+| `apps/frontend/lib` | Shared types, price formatting, URL handling and fetch errors |
+| `infra/docker`, `scripts` | Container packaging, proxy, migrations, import, deployment and recovery |
+
+Browser authentication issues a revocable HttpOnly cookie scoped to the API. Production adds Secure. API clients can use a bearer token. The server verifies signature, expiry, database session and active account. Cookie writes require the application header and pass origin checks.
+
+Uploaded images are re-encoded to WebP under generated names inside vendor directories. The public origin resolves managed URLs, including legacy local URLs. Immutable media paths support caching. Retained older versions count against disk usage. Vendor-provided external image URLs are loaded by the browser.
+
+## Design system
+
+Shared CSS tokens define warm neutral surfaces, forest-green actions, error colors, serif headings and sans-serif body text. Responsive grids collapse on narrow screens. Catalogue components render prices, cards and pagination consistently. Labelled inputs, visible focus, a skip link, status messages, retirement confirmation and text stock indicators support keyboard and mobile use.

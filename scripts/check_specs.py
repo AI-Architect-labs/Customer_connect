@@ -1,17 +1,20 @@
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EXCLUDED = {".git", ".venv", "node_modules", ".next", "__pycache__", ".pytest_cache", ".ruff_cache"}
+EXCLUDED = {".git", ".venv", "node_modules", ".next", "__pycache__", ".pytest_cache", ".ruff_cache",
+            ".superpowers", "test-results", "playwright-report", ".swc"}
 
 
 def main() -> int:
     missing = []
-    for folder in ROOT.rglob("*"):
-        if not folder.is_dir() or any(part in EXCLUDED for part in folder.parts):
-            continue
-        meaningful_files = [p for p in folder.iterdir() if p.is_file() and p.name not in {"SPEC.md", "__init__.py"}]
-        meaningful_dirs = [p for p in folder.iterdir() if p.is_dir() and p.name not in EXCLUDED]
-        if (meaningful_files or meaningful_dirs) and not (folder / "SPEC.md").exists():
+    for directory, subdirs, files in os.walk(ROOT):
+        folder = Path(directory)
+        subdirs[:] = [name for name in subdirs if name not in EXCLUDED]
+        if folder == ROOT / "data" / "uploads":
+            subdirs.clear()  # Runtime media are business data, not code folders.
+        meaningful_files = set(files) - {"SPEC.md", "__init__.py"}
+        if (meaningful_files or subdirs) and "SPEC.md" not in files:
             missing.append(folder.relative_to(ROOT))
     if missing:
         print("Folders missing SPEC.md:")

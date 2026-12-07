@@ -24,3 +24,9 @@ If the implementation no longer matches a spec, update both in the same change.
 - Storefront slug now; custom domains later.
 - WhatsApp deep link now; official Business API/bot later.
 - Guest order initiation now; customer identity/accounts later.
+
+## Continue engineering work
+
+Start with the [release checkpoint](PROJECT_STATUS.md). The [requirements matrix](TRACEABILITY.md) maps workflows to implementation and tests. The [decision record](DECISIONS.md) explains session, hosting, moderation and WhatsApp choices. The prior product requirement and engineering brief are preserved under `docs/source`. Review Git changes against the recovered baseline before touching user work.
+
+Run the Python suite and the folder-spec check from the root. Build the frontend before running the separate browser suite in `tests`. The browser fixture owns its temporary services, database and uploads. The [operations guide](OPERATIONS.md) describes the distinct PostgreSQL import, rollback and restore rehearsal. See [security](SECURITY.md) for operator access and [WhatsApp](WHATSAPP.md) for sender and image behavior.

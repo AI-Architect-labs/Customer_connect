@@ -1,7 +1,3 @@
-# Vendor registration route — Folder Spec
+# Vendor registration
 
-## Purpose
-Creates vendor identity/storefront and stores the returned token locally for MVP development.
-
-## Knowledge-transfer rule
-Update this file whenever this folder gains or loses a responsibility, a key dependency, or an important operational assumption.
+Creates a vendor identity, storefront and initial cookie session together. Collects a business name and type, WhatsApp phone number and login credentials. Store slug, city, locality, description and alternate phone are optional. The API enforces uniqueness and validation.

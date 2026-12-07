@@ -1,52 +1,136 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ...core.security import create_access_token, hash_password, verify_password
+from ...core.config import settings
+from ...core.security import (
+    BROWSER_HEADER,
+    COOKIE_NAME,
+    create_access_token,
+    hash_password,
+    verify_password,
+)
+from ...models.auth_session import AuthSession
 from ...models.user import User
 from ...models.vendor import Vendor
 from ...repositories.vendors import slug_exists
 from ...schemas.auth import LoginRequest, TokenResponse, VendorRegistration
 from ...services.slug import unique_slug
-from ..deps import get_db
+from ..deps import check_browser_write, current_user, get_db
 
 router = APIRouter()
+_DUMMY_PASSWORD_HASH = hash_password("disabled-account")
 
 
-@router.post("/register/vendor", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def register_vendor(payload: VendorRegistration, db: Session = Depends(get_db)):
-    if db.scalar(select(User.id).where(User.email == payload.email.lower())):
-        raise HTTPException(status_code=409, detail="Email is already registered")
-
-    user = User(email=payload.email.lower(), password_hash=hash_password(payload.password), role="vendor")
-    db.add(user)
-    db.flush()
-
-    requested = payload.requested_slug or payload.business_name
-    slug = unique_slug(requested, lambda candidate: slug_exists(db, candidate))
-    vendor = Vendor(
-        owner_user_id=user.id,
-        business_name=payload.business_name,
-        business_type=payload.business_type,
-        slug=slug,
-        whatsapp_number=payload.whatsapp_number,
-        contact_phone=payload.contact_phone,
-        description=payload.description,
-        city=payload.city,
-        locality=payload.locality,
-    )
-    db.add(vendor)
+def issue_session(
+    request: Request, response: Response, db: Session, user: User, vendor: Vendor
+):
+    browser = request.headers.get("x-requested-with") == BROWSER_HEADER
+    if browser:
+        check_browser_write(request)
+    token = create_access_token(db, user.id)
     db.commit()
-    db.refresh(vendor)
-    return TokenResponse(access_token=create_access_token(str(user.id)), vendor_id=vendor.id, vendor_slug=vendor.slug)
+    response.headers["Cache-Control"] = "no-store"
+    if browser:
+        response.set_cookie(
+            COOKIE_NAME,
+            token,
+            max_age=settings.access_token_expire_minutes * 60,
+            path=settings.api_prefix,
+            httponly=True,
+            secure=settings.environment == "production",
+            samesite="lax",
+        )
+    return TokenResponse(
+        access_token=None if browser else token,
+        vendor_id=vendor.id,
+        vendor_slug=vendor.slug,
+    )
 
 
-@router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
+@router.post(
+    "/register/vendor",
+    response_model=TokenResponse,
+    response_model_exclude_none=True,
+    status_code=status.HTTP_201_CREATED,
+)
+def register_vendor(
+    payload: VendorRegistration,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    if db.scalar(select(User.id).where(User.email == payload.email.lower())):
+        raise HTTPException(409, "Email is already registered")
+    user = User(
+        email=payload.email.lower(),
+        password_hash=hash_password(payload.password),
+        role="vendor",
+    )
+    try:
+        db.add(user)
+        db.flush()
+        slug = unique_slug(
+            payload.requested_slug or payload.business_name,
+            lambda candidate: (
+                candidate in {"me", "brand-board"} or slug_exists(db, candidate)
+            ),
+        )
+        vendor = Vendor(
+            owner_user_id=user.id,
+            slug=slug,
+            **payload.model_dump(exclude={"email", "password", "requested_slug"}),
+        )
+        db.add(vendor)
+        db.flush()
+        return issue_session(request, response, db, user, vendor)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            409, "Registration conflicted with another request. Please retry."
+        ) from None
+
+
+@router.post("/login", response_model=TokenResponse, response_model_exclude_none=True)
+def login(
+    payload: LoginRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
     user = db.scalar(select(User).where(User.email == payload.email.lower()))
-    if not user or not verify_password(payload.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Invalid email or password")
-    vendor = db.scalar(select(Vendor).where(Vendor.owner_user_id == user.id, Vendor.is_active.is_(True)))
+    valid = verify_password(
+        payload.password, user.password_hash if user else _DUMMY_PASSWORD_HASH
+    )
+    if not user or not valid or not user.is_active or user.role != "vendor":
+        raise HTTPException(401, "Invalid email or password")
+    vendor = db.scalar(
+        select(Vendor).where(
+            Vendor.owner_user_id == user.id, Vendor.is_active.is_(True)
+        )
+    )
     if not vendor:
-        raise HTTPException(status_code=403, detail="Vendor profile is not active")
-    return TokenResponse(access_token=create_access_token(str(user.id)), vendor_id=vendor.id, vendor_slug=vendor.slug)
+        raise HTTPException(403, "Vendor profile is not active")
+    return issue_session(request, response, db, user, vendor)
+
+
+@router.post("/logout", status_code=204)
+def logout(
+    request: Request,
+    response: Response,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    db.execute(
+        delete(AuthSession).where(AuthSession.token_id == request.state.session_digest)
+    )
+    db.commit()
+    response.delete_cookie(
+        COOKIE_NAME,
+        path=settings.api_prefix,
+        httponly=True,
+        secure=settings.environment == "production",
+        samesite="lax",
+    )
+    response.headers["Cache-Control"] = "no-store"

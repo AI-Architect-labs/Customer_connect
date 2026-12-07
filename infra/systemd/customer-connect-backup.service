@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up Customer Connect PostgreSQL and product media
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/customer-connect
+UMask=0077
+ExecStart=/bin/sh -ec 'exec python3 -m scripts.release --env-file /etc/customer-connect/runtime.env backup "/var/backups/customer-connect/$(date -u +%%Y%%m%%dT%%H%%M%%SZ)"'

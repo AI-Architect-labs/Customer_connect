@@ -33,7 +33,10 @@ Delivery remains an agreement between customer and vendor. Uber/Rapido/courier A
 Payment/UPI QR exchange remains in WhatsApp. Customer Connect does not process or custody money in the MVP.
 
 ### 6. Nearest vendor ranking
-City/locality are stored and filter-ready, but true distance-based ranking requires customer location/geocoding and is deferred.
+City and locality identify the vendor. Marketplace and Brand Board searches support a city filter. Distance-based ranking would require customer location and geocoding.
 
 ### 7. Media
-Single product image upload is supported locally. Vendor hero/demonstration video is represented as a URL. Production object storage/CDN and multi-image galleries are deferred.
+Each product supports one current photo, served from local disk during development and a persistent volume on the production host. An image URL can accompany the prepared WhatsApp order. An external video URL can open in a separate tab, and supported direct video files have inline playback. Multiple-image galleries and CDN delivery remain future options.
+
+### 8. Operational limits
+Local operator suspension supports the initial moderation need. Business verification, identity recovery, dispute adjudication and retention timeframes need an owner-defined process. The initial rate limiter is per process. Run a single API worker and monitor capacity before horizontal scaling. Uploaded image revisions remain on disk to preserve previously shared links. Establish a media retention process before storage needs exceed the host budget.

@@ -1,81 +1,50 @@
 # Customer Connect
 
-Customer Connect is a multi-vendor marketplace for small and medium local businesses. Vendors create their own storefront, publish products, and receive customer orders through a WhatsApp handoff. Customers can search products across vendors, compare options, browse vendor profiles on the Brand Board, and initiate an order.
+Customer Connect gives independent businesses a storefront and a searchable catalogue. Customers discover vendors on the Brand Board, compare products and initiate guest orders. Each vendor remains the supplier and arranges delivery and payment with the customer through WhatsApp.
 
-This repository is intentionally organized for future team growth. Every meaningful folder contains a `SPEC.md` file describing why the folder exists, what belongs there, dependencies, ownership boundaries, and future extension points.
+## Run locally
 
-## MVP implemented
+Use Python 3.11 or 3.12, Node.js 22 and npm. Run these commands from the repository root in PowerShell. Start with a fresh database. For an existing installation, follow the backup and migration procedure in the operations guide first.
 
-- Vendor registration and login with JWT authentication.
-- Vendor profile/storefront with unique slug (future custom-domain ready).
-- Product create/update/delete for authenticated vendor owners.
-- Public marketplace product search.
-- Public Brand Board listing vendors.
-- Public vendor storefront endpoint and Next.js storefront page.
-- Customer order initiation without mandatory customer account.
-- WhatsApp deep-link generation with order details prefilled.
-- Order status tracking in the backend.
-- SQLite for local development; PostgreSQL-ready through `DATABASE_URL`.
-- Docker Compose for local PostgreSQL.
-- Folder-by-folder knowledge-transfer specs.
-- Original requirement source preserved under `docs/source/`.
-- Explicit assumption/gap register for future requirement changes.
-
-## Repository map
-
-```text
-customer-connect/
-├── apps/
-│   ├── backend/       FastAPI API, persistence, auth, business logic
-│   └── frontend/      Next.js customer + vendor web experience
-├── docs/              Product, architecture, API and knowledge-transfer docs
-├── infra/             Infrastructure/deployment configuration
-├── scripts/           Developer automation utilities
-├── tests/             Cross-cutting and smoke tests
-├── requirements.txt   Python dependencies, grouped by consuming folder
-├── DEPENDENCIES.md    Python + Node dependency ownership map
-└── docker-compose.yml Local PostgreSQL
-```
-
-## Quick start
-
-### 1. Backend
-
-```bash
+```powershell
 python -m venv .venv
-# Windows: .venv\\Scripts\\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-uvicorn apps.backend.app.main:app --reload --port 8000
+.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python -m scripts.migrate
+.\.venv\Scripts\python -m uvicorn apps.backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-API docs: `http://localhost:8000/docs`
+In a second terminal run:
 
-### 2. Frontend
-
-```bash
+```powershell
 cd apps/frontend
-npm install
-cp .env.local.example .env.local
-npm run dev
+npm.cmd ci
+npm.cmd run dev -- --hostname 127.0.0.1
 ```
 
-Web app: `http://localhost:3000`
+Open [the local marketplace](http://localhost:3000). Defaults create a local SQLite database and image directory. Development generates a temporary signing key if one is absent. For sessions that persist across restarts, copy `.env.example` to `.env` and set a unique random key. Use a browser origin listed in `CORS_ORIGINS`. Browsers use same-origin API and media routes. Server-rendered pages use `API_INTERNAL_ORIGIN`, defaulting to `http://127.0.0.1:8000`. On POSIX systems use `.venv/bin/python` and `npm`.
 
-## First-use flow
+## First order
 
-1. Open `/vendor/register` and create a vendor account.
-2. Use the returned API token with Swagger (`/docs`) to create products, or use the vendor dashboard as it evolves.
-3. Open `/` to search products.
-4. Open `/brand-board` to discover vendors.
-5. Open `/stores/<vendor-slug>` to view one vendor's store.
-6. Start an order; the API returns a WhatsApp URL that opens a prefilled chat with the vendor.
+1. Open **Open a storefront**, register a test business and add a product with a photo in the vendor workspace.
+2. In a private window, open the Brand Board, visit the store and open its product.
+3. Choose **Order on WhatsApp** and create the order. Inspect the reference. The customer reviews and sends the prepared message inside WhatsApp.
+4. In the vendor workspace, open **Orders** and update the order status. Use **Business profile** to maintain contact details and the store demonstration video.
 
-## Important product boundary
+## Run the checks
 
-The MVP records an order and generates a WhatsApp handoff. Address confirmation, UPI/QR exchange, payment proof, delivery choice, and final delivery confirmation remain in WhatsApp, matching the supplied requirement. A WhatsApp Business API/bot integration is intentionally left as a future phase.
+```powershell
+.\.venv\Scripts\python -m pytest -q apps/backend/tests tests
+.\.venv\Scripts\python scripts/check_specs.py
+cd apps/frontend
+npm.cmd run typecheck
+npm.cmd run build
+cd ../../tests
+npm.cmd ci
+npm.cmd test
+```
 
-## Documentation convention
+The browser test launches loopback services with synthetic contacts and temporary storage. Install Chrome or set `CC_BROWSER` to a Chromium-family executable. Use `CC_PYTHON` for an alternate Python interpreter. Set `CC_SCREENSHOTS` to a private output directory to capture layouts.
 
-Before changing a folder's responsibility, update its `SPEC.md`. When adding a new folder, add a `SPEC.md` in the same pull request.
+## Handover
+
+[Readiness and test results](docs/PROJECT_STATUS.md) · [Requirements traceability](docs/TRACEABILITY.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API_SPEC.md) · [KT](docs/KNOWLEDGE_TRANSFER.md) · [Production deployment and rollback](infra/docker/README.md) · [Security](docs/SECURITY.md) · [WhatsApp](docs/WHATSAPP.md) · [Decisions](docs/DECISIONS.md)

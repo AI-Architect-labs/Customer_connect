@@ -1,11 +1,3 @@
-# Vendor Dashboard — Folder Spec
+# Vendor dashboard
 
-## Purpose
-Day-to-day MVP operations for a store owner: view store identity, publish products, inspect products, review orders, and advance order status.
-
-## Dependencies
-- Browser-held vendor bearer token from login/registration.
-- Backend `/vendors/me`, `/products/vendor/mine`, `/products`, and `/orders/vendor` endpoints.
-
-## Future extensions
-Image/file upload, inventory counts, analytics, offer scheduling, profile/video editing, WhatsApp Business API status sync, multi-user staff permissions.
+The authenticated owner manages catalogue, photos, pricing, stock status, business profile, video link and incoming orders. Lists use bounded pagination. ProductForm keeps the saved product ID if a photo upload fails so a retry updates the same product. ProfileForm reads owner-only contact fields from /vendors/me. Retirement requires an explicit second action. Cookie sessions and logout use the shared API client.

@@ -1,7 +1,3 @@
-# Data — Folder Spec
+# Runtime data
 
-## Purpose
-Local-development runtime data only. This folder is not the long-term production storage strategy.
-
-## Rules
-Never commit customer/vendor private data. Production media should move to managed object storage with access controls, lifecycle rules and backups.
+Development uploads are stored under data/uploads. Production uses a persistent Docker volume backed up with the matching PostgreSQL snapshot. Real media, databases, backups and customer information are excluded from Git.

@@ -1,46 +1,25 @@
 "use client";
-
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { API_BASE } from "@/lib/api";
+import { api, errorText } from "@/lib/api";
 
-export default function VendorLogin() {
+export default function Login() {
   const router = useRouter();
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setLoading(true);
-    setError("");
     const form = new FormData(event.currentTarget);
-    const response = await fetch(`${API_BASE}/auth/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: form.get("email"), password: form.get("password") }),
-    });
-    const body = await response.json();
-    setLoading(false);
-    if (!response.ok) {
-      setError(body.detail || "Login failed");
-      return;
-    }
-    localStorage.setItem("cc_vendor_token", body.access_token);
-    router.push("/vendor/dashboard");
+    setBusy(true); setError("");
+    try {
+      await api("/auth/login", { method: "POST", body: JSON.stringify(Object.fromEntries(form)) });
+      localStorage.removeItem("cc_vendor_token");
+      router.replace("/vendor/dashboard");
+    } catch(err) { setError(errorText(err)); setBusy(false); }
   }
-
-  return (
-    <div className="container narrow pageTop">
-      <p className="eyebrow">VENDOR WORKSPACE</p>
-      <h1>Sign in to manage your store.</h1>
-      <form className="form" onSubmit={submit}>
-        <label>Email<input type="email" name="email" required /></label>
-        <label>Password<input type="password" name="password" required /></label>
-        {error && <p className="error">{error}</p>}
-        <button className="button" disabled={loading}>{loading ? "Signing in…" : "Sign in"}</button>
-        <p className="muted">No store yet? <Link href="/vendor/register"><strong>Create one</strong></Link>.</p>
-      </form>
-    </div>
-  );
+  return <div className="shell narrow page"><div className="pageHead"><h1>Vendor sign in</h1><p>Manage your storefront, catalogue and customer orders.</p></div>
+    <form className="form panel" onSubmit={submit}><label>Email<input type="email" name="email" autoComplete="username" required/></label>
+    <label>Password<input type="password" name="password" autoComplete="current-password" required/></label>
+    {error && <p role="alert" className="error">{error}</p>}<button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button><small>New to Customer Connect? <Link href="/vendor/register">Open a store →</Link></small></form></div>;
 }

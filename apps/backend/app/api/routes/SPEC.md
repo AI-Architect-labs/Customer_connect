@@ -1,10 +1,3 @@
-# Endpoint modules — Folder Spec
+# HTTP routes
 
-## Purpose
-One module per API capability: auth, vendors, products, orders, health.
-
-## Knowledge-transfer rule
-Update this file whenever this folder gains or loses a responsibility, a key dependency, or an important operational assumption.
-
-## Media note
-`products.py` owns the authenticated single-image upload endpoint for the MVP; storage implementation remains local-development only.
+auth handles registration, sign-in and revocation. vendors provides public discovery and owner-only contact editing. products supports bounded discovery, details, owner mutations and validated media uploads. orders creates guest receipts, supports retry keys and restricts the inbox to its vendor. health distinguishes process liveness from database readiness. Refer to docs/API_SPEC.md and the generated OpenAPI schema.

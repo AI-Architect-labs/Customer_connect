@@ -12,6 +12,7 @@ def unique_slug(base_value: str, exists) -> str:
     candidate = base
     number = 2
     while exists(candidate):
-        candidate = f"{base}-{number}"
+        suffix = f"-{number}"
+        candidate = f"{base[:160-len(suffix)]}{suffix}"
         number += 1
     return candidate

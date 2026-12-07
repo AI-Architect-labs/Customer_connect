@@ -1,4 +1,4 @@
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..models.product import Product
@@ -11,6 +11,9 @@ def marketplace_search(
     city: str | None = None,
     business_type: str | None = None,
     limit: int = 50,
+    offset: int = 0,
+    sort: str = "newest",
+    stock_status: str | None = None,
 ):
     stmt = (
         select(Product, Vendor)
@@ -19,10 +22,22 @@ def marketplace_search(
     )
     if query:
         needle = f"%{query.strip()}%"
-        stmt = stmt.where(or_(Product.name.ilike(needle), Product.category.ilike(needle), Product.description.ilike(needle)))
+        stmt = stmt.where(
+            or_(
+                Vendor.business_name.ilike(needle),
+                Product.name.ilike(needle),
+                Product.category.ilike(needle),
+                Product.description.ilike(needle),
+            )
+        )
     if city:
         stmt = stmt.where(Vendor.city.ilike(f"%{city.strip()}%"))
     if business_type:
         stmt = stmt.where(Vendor.business_type.ilike(f"%{business_type.strip()}%"))
-    stmt = stmt.order_by(Product.created_at.desc()).limit(limit)
+    if stock_status:
+        stmt = stmt.where(Product.stock_status == stock_status)
+    price = func.coalesce(Product.offer_price, Product.selling_price)
+    if sort != "newest":
+        stmt = stmt.order_by(price.asc() if sort == "price_asc" else price.desc())
+    stmt = stmt.order_by(Product.id.desc()).offset(offset).limit(limit)
     return db.execute(stmt).all()

@@ -1,50 +1,78 @@
-from datetime import datetime, timedelta, timezone
 import base64
 import hashlib
 import hmac
 import secrets
+from datetime import datetime, timedelta, timezone
 
 import jwt
+from sqlalchemy import delete
+from sqlalchemy.orm import Session
 
+from ..models.auth_session import AuthSession
 from .config import settings
 
-PBKDF2_ITERATIONS = 310_000
+PBKDF2_ITERATIONS = 600_000
+COOKIE_NAME = "cc_session"
+BROWSER_HEADER = "CustomerConnect"
 
 
 def hash_password(password: str) -> str:
-    """Hash a password with PBKDF2-HMAC-SHA256 using a random per-password salt."""
     salt = secrets.token_bytes(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, PBKDF2_ITERATIONS)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, PBKDF2_ITERATIONS)
     return "pbkdf2_sha256${}${}${}".format(
         PBKDF2_ITERATIONS,
-        base64.urlsafe_b64encode(salt).decode("ascii"),
-        base64.urlsafe_b64encode(digest).decode("ascii"),
+        base64.urlsafe_b64encode(salt).decode(),
+        base64.urlsafe_b64encode(digest).decode(),
     )
 
 
 def verify_password(plain_password: str, stored_hash: str) -> bool:
     try:
-        algorithm, iterations_raw, salt_raw, digest_raw = stored_hash.split("$", 3)
-        if algorithm != "pbkdf2_sha256":
+        algorithm, count, salt, expected = stored_hash.split("$", 3)
+        iterations = int(count)
+        if algorithm != "pbkdf2_sha256" or not 1 <= iterations <= 2_000_000:
             return False
-        iterations = int(iterations_raw)
-        salt = base64.urlsafe_b64decode(salt_raw.encode("ascii"))
-        expected = base64.urlsafe_b64decode(digest_raw.encode("ascii"))
+        actual = hashlib.pbkdf2_hmac(
+            "sha256",
+            plain_password.encode(),
+            base64.urlsafe_b64decode(salt),
+            iterations,
+        )
+        return hmac.compare_digest(actual, base64.urlsafe_b64decode(expected))
     except (ValueError, TypeError):
         return False
-    actual = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), salt, iterations)
-    return hmac.compare_digest(actual, expected)
 
 
-def create_access_token(subject: str) -> str:
-    expires = datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_expire_minutes)
-    payload = {"sub": subject, "exp": expires}
-    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+def token_digest(identifier: str) -> str:
+    return hashlib.sha256(identifier.encode()).hexdigest()
 
 
-def decode_access_token(token: str) -> str:
-    payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
-    subject = payload.get("sub")
-    if not subject:
-        raise jwt.InvalidTokenError("Token subject missing")
-    return str(subject)
+def create_access_token(db: Session, user_id: int) -> str:
+    now = datetime.now(timezone.utc)
+    expires = now + timedelta(minutes=settings.access_token_expire_minutes)
+    identifier = secrets.token_urlsafe(32)
+    db.execute(
+        delete(AuthSession).where(AuthSession.expires_at <= int(now.timestamp()))
+    )
+    db.add(
+        AuthSession(
+            token_id=token_digest(identifier),
+            user_id=user_id,
+            expires_at=int(expires.timestamp()),
+        )
+    )
+    return jwt.encode(
+        {"sub": str(user_id), "exp": expires, "iat": now, "jti": identifier},
+        settings.jwt_secret,
+        algorithm=settings.jwt_algorithm,
+    )
+
+
+def decode_access_token(token: str) -> tuple[int, str]:
+    claims = jwt.decode(
+        token,
+        settings.jwt_secret,
+        algorithms=[settings.jwt_algorithm],
+        options={"require": ["sub", "exp", "iat", "jti"]},
+    )
+    return int(claims["sub"]), token_digest(claims["jti"])

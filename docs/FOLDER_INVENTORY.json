@@ -1,5 +1,7 @@
 {
   "folders": [
+    ".github",
+    ".github/workflows",
     "apps",
     "apps/backend",
     "apps/backend/app",
@@ -15,6 +17,8 @@
     "apps/frontend",
     "apps/frontend/app",
     "apps/frontend/app/brand-board",
+    "apps/frontend/app/products",
+    "apps/frontend/app/products/[id]",
     "apps/frontend/app/stores",
     "apps/frontend/app/stores/[slug]",
     "apps/frontend/app/vendor",
@@ -26,8 +30,10 @@
     "data/uploads",
     "docs",
     "docs/source",
+    "docs/verification",
     "infra",
     "infra/docker",
+    "infra/systemd",
     "scripts",
     "tests"
   ]

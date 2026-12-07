@@ -1,5 +1,5 @@
-from decimal import Decimal
 import re
+from decimal import Decimal
 from urllib.parse import quote
 
 from ..core.config import settings
@@ -13,6 +13,8 @@ def normalize_phone(raw: str) -> str:
     This deliberately avoids a heavy phone-number dependency for the MVP.
     """
     stripped = raw.strip()
+    if not re.fullmatch(r"\+?[0-9 ()-]+", stripped):
+        raise ValueError("Enter a valid phone number")
     digits = re.sub(r"\D", "", stripped)
     if stripped.startswith("+"):
         normalized = digits
@@ -36,6 +38,7 @@ def build_order_whatsapp_url(
     total_price: Decimal,
     delivery_address: str | None,
     customer_note: str | None,
+    image_url: str | None = None,
 ) -> str:
     phone = normalize_phone(vendor_whatsapp)
     lines = [
@@ -47,6 +50,8 @@ def build_order_whatsapp_url(
         f"Customer: {customer_name}",
         f"Customer phone: {customer_phone}",
     ]
+    if image_url:
+        lines.append(f"Product image: {image_url}")
     if delivery_address:
         lines.append(f"Delivery address: {delivery_address}")
     else:

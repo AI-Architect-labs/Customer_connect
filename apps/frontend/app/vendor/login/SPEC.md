@@ -1,10 +1,3 @@
-# Vendor Login — Folder Spec
+# Vendor login
 
-## Purpose
-Authenticates an existing vendor and stores the short-lived MVP bearer token in the browser before redirecting to the vendor dashboard.
-
-## Security note
-Local storage is acceptable only for this development MVP. Before production, move to secure HttpOnly session cookies and add CSRF/session hardening.
-
-## Knowledge-transfer rule
-Update this file whenever authentication/session behavior changes.
+Authenticates the business owner using /auth/login in browser mode. The API sets a revocable HttpOnly cookie. A successful sign-in clears the legacy localStorage token and opens the dashboard. Validation and service errors appear in the form.

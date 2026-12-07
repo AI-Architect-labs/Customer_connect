@@ -1,44 +1,119 @@
+import json
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
+from time import perf_counter
+from uuid import uuid4
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, JSONResponse
 
 from .api.router import api_router
-from . import models  # noqa: F401  # register SQLAlchemy tables
 from .core.config import settings
+from .core.traffic import TrafficLimits
 from .db.base import Base
 from .db.session import engine
+from .services.media import MANAGED
+
+logger = logging.getLogger("uvicorn.error")
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    yield
+    if settings.environment != "production":
+        Base.metadata.create_all(bind=engine)
+    Path(settings.media_root).mkdir(parents=True, exist_ok=True)
+    try:
+        yield
+    finally:
+        engine.dispose()
 
-
-media_root = Path(settings.media_root)
-media_root.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.1.0",
+    version="0.2.0",
     description="Customer Connect multi-vendor marketplace API",
     lifespan=lifespan,
 )
-
+app.add_middleware(TrafficLimits, api_prefix=settings.api_prefix)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Content-Type",
+        "Authorization",
+        "X-Requested-With",
+        "Idempotency-Key",
+    ],
 )
+
+
+@app.middleware("http")
+async def record_request(request: Request, call_next):
+    request_id = uuid4().hex
+    started = perf_counter()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        response.headers["X-Request-ID"] = request_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        if not request.url.path.startswith("/media/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+    finally:
+        logger.info(
+            json.dumps(
+                {
+                    "event": "http",
+                    "request_id": request_id,
+                    "method": request.method,
+                    "route": getattr(request.scope.get("route"), "path", "unmatched"),
+                    "status": status,
+                    "elapsed_ms": round((perf_counter() - started) * 1000, 1),
+                }
+            )
+        )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    # Validation libraries include input values by default, including passwords and phone numbers.
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": [
+                {"loc": e["loc"], "msg": e["msg"], "type": e["type"]}
+                for e in exc.errors()
+            ]
+        },
+    )
+
+
 app.include_router(api_router, prefix=settings.api_prefix)
-app.mount("/media", StaticFiles(directory=media_root), name="media")
+
+
+@app.get("/media/products/{vendor_id}/{filename}", include_in_schema=False)
+def media(vendor_id: int, filename: str):
+    path = f"/media/products/{vendor_id}/{filename}"
+    if not MANAGED.fullmatch(path):
+        raise HTTPException(404)
+    file = Path(settings.media_root) / "products" / str(vendor_id) / filename
+    if not file.is_file():
+        raise HTTPException(404)
+    return FileResponse(
+        file, headers={"Cache-Control": "public, max-age=31536000, immutable"}
+    )
 
 
 @app.get("/", tags=["meta"])
 def root() -> dict[str, str]:
-    return {"name": settings.app_name, "docs": "/docs", "health": f"{settings.api_prefix}/health"}
+    return {
+        "name": settings.app_name,
+        "docs": "/docs",
+        "health": f"{settings.api_prefix}/health",
+    }

@@ -6,6 +6,16 @@ __pycache__/
 .coverage
 htmlcov/
 .env
+.env.*
+!.env.example
+!.env.production.example
+!apps/frontend/.env.local.example
+*.db-wal
+*.db-shm
+*.db-journal
+*.tsbuildinfo
+backups/
+.release/
 *.db
 *.sqlite3
 node_modules/

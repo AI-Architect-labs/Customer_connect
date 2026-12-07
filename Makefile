@@ -1,10 +1,11 @@
 .PHONY: backend frontend test lint
 
 backend:
-	uvicorn apps.backend.app.main:app --reload --port 8000
+	python -m scripts.migrate
+	uvicorn apps.backend.app.main:app --reload --host 127.0.0.1 --port 8000 --no-access-log
 
 frontend:
-	cd apps/frontend && npm run dev
+	cd apps/frontend && npm run dev -- --hostname 127.0.0.1
 
 test:
 	pytest -q

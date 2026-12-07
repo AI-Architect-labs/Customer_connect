@@ -1,7 +1,3 @@
-# Individual storefront route — Folder Spec
+# Vendor storefront
 
-## Purpose
-Loads one vendor and its products. OrderButton initiates the WhatsApp-backed order flow.
-
-## Knowledge-transfer rule
-Update this file whenever this folder gains or loses a responsibility, a key dependency, or an important operational assumption.
+Server-rendered public profile and paginated store catalogue. Search by product or category within the current storefront. Direct video file URLs can use native playback and external video links open separately. OrderButton is reused by the product detail page and renders an order receipt before the user chooses WhatsApp.

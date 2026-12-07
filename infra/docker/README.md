@@ -1,3 +1,3 @@
 # Docker Infrastructure
 
-The root `docker-compose.yml` currently starts local PostgreSQL. Production container images, reverse proxy, TLS, observability, backups, and environment-specific manifests should be added here in later deployment phases.
+The root `docker-compose.yml` runs a loopback-only local PostgreSQL service. The full release uses `compose.production.yml` and `python -m scripts.release`. See [operations](../../docs/OPERATIONS.md) for configuration, startup, backups and recovery.

@@ -1,19 +1,32 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from ..services.media import public_image_url
+from .fields import WebURL
+
+Stock = Literal["in_stock", "out_of_stock"]
 
 
 class ProductCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     name: str = Field(min_length=2, max_length=180)
     category: str | None = Field(default=None, max_length=100)
-    description: str | None = None
-    original_price: Decimal | None = Field(default=None, ge=0)
-    market_price: Decimal | None = Field(default=None, ge=0)
-    selling_price: Decimal = Field(gt=0)
-    offer_price: Decimal | None = Field(default=None, gt=0)
-    image_url: str | None = Field(default=None, max_length=500)
-    stock_status: str = "in_stock"
+    description: str | None = Field(None, max_length=5000)
+    original_price: Decimal | None = Field(
+        default=None, ge=0, max_digits=12, decimal_places=2
+    )
+    market_price: Decimal | None = Field(
+        default=None, ge=0, max_digits=12, decimal_places=2
+    )
+    selling_price: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    offer_price: Decimal | None = Field(
+        default=None, gt=0, max_digits=12, decimal_places=2
+    )
+    image_url: WebURL | None = None
+    stock_status: Stock = "in_stock"
 
     @model_validator(mode="after")
     def offer_not_above_selling(self):
@@ -23,16 +36,34 @@ class ProductCreate(BaseModel):
 
 
 class ProductUpdate(BaseModel):
-    name: str | None = None
-    category: str | None = None
-    description: str | None = None
-    original_price: Decimal | None = Field(default=None, ge=0)
-    market_price: Decimal | None = Field(default=None, ge=0)
-    selling_price: Decimal | None = Field(default=None, gt=0)
-    offer_price: Decimal | None = Field(default=None, gt=0)
-    image_url: str | None = None
-    stock_status: str | None = None
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    name: str | None = Field(None, min_length=2, max_length=180)
+    category: str | None = Field(None, max_length=100)
+    description: str | None = Field(None, max_length=5000)
+    original_price: Decimal | None = Field(
+        default=None, ge=0, max_digits=12, decimal_places=2
+    )
+    market_price: Decimal | None = Field(
+        default=None, ge=0, max_digits=12, decimal_places=2
+    )
+    selling_price: Decimal | None = Field(
+        default=None, gt=0, max_digits=12, decimal_places=2
+    )
+    offer_price: Decimal | None = Field(
+        default=None, gt=0, max_digits=12, decimal_places=2
+    )
+    image_url: WebURL | None = None
+    stock_status: Stock | None = None
     is_active: bool | None = None
+
+    @field_validator(
+        "name", "selling_price", "stock_status", "is_active", mode="before"
+    )
+    @classmethod
+    def required_when_supplied(cls, value):
+        if value is None:
+            raise ValueError("Field is required")
+        return value
 
 
 class ProductPublic(BaseModel):
@@ -50,6 +81,11 @@ class ProductPublic(BaseModel):
     image_url: str | None
     stock_status: str
     created_at: datetime
+
+    @field_validator("image_url", mode="before")
+    @classmethod
+    def resolve_image(cls, value):
+        return public_image_url(value)
 
 
 class MarketplaceProduct(ProductPublic):

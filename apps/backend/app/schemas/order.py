@@ -3,14 +3,17 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .fields import Phone
+
 
 class OrderCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     product_id: int
     customer_name: str = Field(min_length=2, max_length=120)
-    customer_phone: str = Field(min_length=8, max_length=32)
+    customer_phone: Phone
     quantity: int = Field(default=1, ge=1, le=100)
-    delivery_address: str | None = None
-    customer_note: str | None = None
+    delivery_address: str | None = Field(None, max_length=1000)
+    customer_note: str | None = Field(None, max_length=1000)
 
 
 class OrderPublic(BaseModel):

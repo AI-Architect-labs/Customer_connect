@@ -31,7 +31,11 @@ Public directory of active vendors. It supports discovery and gives every early-
 - WhatsApp Business API bot or message archival.
 - Custom DNS/domain provisioning.
 - Reviews/ratings.
-- Multi-image galleries and managed cloud media storage. (Single product-image upload is supported locally.)
+- Multi-image galleries and managed cloud media storage. Single product photos persist locally and in the production media volume.
 - Geo-distance ranking.
 
 These are intentionally deferred, not forgotten.
+
+## Release behavior
+
+Customers can narrow results by city and availability, sort by effective price, search within a store and inspect a product before ordering. Order creation returns an on-screen reference and an explicit WhatsApp handoff. When a shareable image is available, the prepared text includes its URL. A vendor can update a profile, demonstration video, availability, prices, product image and order status in the workspace. Retiring a product preserves existing order records. See the [traceability matrix](TRACEABILITY.md) for implementation and verification.
