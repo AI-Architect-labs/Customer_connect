@@ -11,8 +11,13 @@ The recovered MVP is baseline commit `096b9d4`. The selected workspace was empty
 | Web and workflows | Delivered responsive discovery, per-store search, standalone product detail, catalogue/profile management, image upload and customer receipt with WhatsApp review. |
 | Automated validation | 17 Python tests passed. Ruff, compileall, folder-spec checks and the patched Next.js 16.5.0 production build passed. npm audit reported zero known production vulnerabilities and pip-audit reported no known vulnerabilities in the production Python lockfile. The test client emitted one upstream httpx deprecation warning. |
 | Browser | Chrome and Edge each passed a full synthetic seller/guest lifecycle, including invalid price, registration, profile and catalogue edits, image display, order, logout, sign-in, retirement and an empty search. Five [desktop/mobile screenshots](verification/SPEC.md) document the UI. Checked the final navigation at 360 px. Local API search returned 24/24 successes per run at concurrency four with one product. Final p95 was 64 ms in the Chrome run and 106 ms in the Edge run. These samples describe the local fixture. |
-| Deployment | Production stack, migration, SQLite import, CI, backup and rollback scripts are present. A rehearsal exposed a backup restart problem, which was fixed. Collect final end-to-end release/restore/rollback results before signing off. |
-| Remaining work in this checkpoint | Collect final PostgreSQL recovery and image rollback evidence, then close the release checkpoint. Code, tests, screenshots and KT are ready for local handover. |
+| Deployment | Private Docker release rehearsal passed on the local Linux engine. Built the API and standalone web images, started Caddy and PostgreSQL 16, and checked marketplace, Brand Board, storefront and readiness over HTTP. Imported a synthetic legacy SQLite snapshot, preserved all four business tables and verified the next order ID. |
+| Recovery | Restored PostgreSQL and media into fresh volumes, verified the order total, vendor count and media bytes, and rejected a restore into populated storage. Deployed a second release, rolled back to the original API/web image IDs and verified order retention. The rehearsal fixed an API restart issue after backup and cleaned up its disposable resources. |
+| Engineering checkpoint | Implementation, tests, screenshots, CI configuration and KT are recorded in commit `ecca471`. Local release verification is complete. The next executable task requires the owner's approved target environment and domain. |
+
+## Verification scope
+
+The production Next.js build and standalone TypeScript check passed. The source checkout passed the folder-spec, documentation-link and diff hygiene checks. GitHub Actions is configured to repeat the tests and rehearsal on push. Hosted CI execution remains unverified. Browser tests ran on Windows desktop Chrome and Edge with responsive viewport emulation. Physical phones, Safari, public TLS issuance, external WhatsApp delivery and off-host restore operations still require target-environment checks.
 
 ## Launch prerequisites
 
