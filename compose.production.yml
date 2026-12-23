@@ -36,6 +36,7 @@ services:
     healthcheck:
       # Over TCP: the temporary server used during first-time setup listens only on its socket.
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "customer_connect", "-d", "customer_connect"]
+      start_period: 5m  # First-time setup is slow on slow disks.
       interval: 5s
       timeout: 3s
       retries: 20
