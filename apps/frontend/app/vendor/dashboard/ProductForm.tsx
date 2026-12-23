@@ -8,6 +8,8 @@ export default function ProductForm({ product, onSaved, onCancel }: Props) {
   const [savedId,setSavedId] = useState<number | undefined>(product?.id);
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
+  const [kind,setKind] = useState(product?.kind ?? "product");
+  const service = kind === "service";
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -30,13 +32,14 @@ export default function ProductForm({ product, onSaved, onCancel }: Props) {
     } finally { setBusy(false); }
   }
   return <form className="form panel compactForm" onSubmit={submit}><h2 className="wide">{product ? "Edit product" : "Add a product"}</h2>
-    <label>Product name<input name="name" defaultValue={product?.name} minLength={2} maxLength={180} required/></label>
+    <label className="wide">What are you listing?<select name="kind" value={kind} onChange={event => setKind(event.target.value as Product["kind"])}><option value="product">A product customers order</option><option value="service">A service customers enquire about, such as interior design</option></select></label>
+    <label>{service ? "Service name" : "Product name"}<input name="name" defaultValue={product?.name} minLength={2} maxLength={180} required/></label>
     <label>Category<input name="category" defaultValue={product?.category ?? ""} maxLength={100}/></label>
-    <label>Selling price (₹)<input type="number" name="selling_price" min="0.01" step="0.01" defaultValue={product?.selling_price} required/></label>
+    <label>{service ? "Starting price (₹)" : "Selling price (₹)"}<input type="number" name="selling_price" min="0.01" step="0.01" defaultValue={product?.selling_price} required/></label>
     <label>Offer price (₹)<input type="number" name="offer_price" min="0.01" step="0.01" defaultValue={product?.offer_price ?? ""}/></label>
     <label>Original price (₹)<input name="original_price" type="number" min="0" step="0.01" defaultValue={product?.original_price ?? ""}/></label>
     <label>Market price (₹)<input name="market_price" type="number" min="0" step="0.01" defaultValue={product?.market_price ?? ""}/></label>
-    <label>Availability<select name="stock_status" defaultValue={product?.stock_status ?? "in_stock"}><option value="in_stock">In stock</option><option value="out_of_stock">Out of stock</option></select></label>
+    <label>Availability<select name="stock_status" defaultValue={product?.stock_status ?? "in_stock"}><option value="in_stock">{service ? "Taking enquiries" : "In stock"}</option><option value="out_of_stock">{service ? "Not taking enquiries" : "Out of stock"}</option></select></label>
     <label>Product image (JPEG, PNG or WebP · 5 MB max)<input name="image_file" type="file" accept="image/jpeg,image/png,image/webp"/></label>
     <label className="wide">Image URL (optional)<input name="image_url" defaultValue={product?.image_url ?? ""} maxLength={500} placeholder="https://…"/></label>
     <label className="wide">Description<textarea name="description" defaultValue={product?.description ?? ""} maxLength={2000}/></label>

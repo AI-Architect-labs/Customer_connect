@@ -16,3 +16,10 @@ export function externalUrl(value?: string | null) {
   const url = mediaUrl(value);
   return url && /^https?:\/\//.test(url) ? url : undefined;
 }
+/** Local date and time, or a calendar date that must not shift between time zones. */
+export function when(value: string, dateOnly = false) {
+  return new Intl.DateTimeFormat("en-IN", dateOnly ? { dateStyle: "medium", timeZone: "UTC" } : { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+}
+export function whatsappUrl(value?: string | null) {
+  return value && /^https:\/\/wa\.me\/[0-9]+\?/.test(value) ? value : null;
+}

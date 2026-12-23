@@ -10,14 +10,15 @@ export function ProductImage({ product, eager = false }: { product: Product; eag
     : <span className="photoPlaceholder" aria-label="No product photo">{product.name.slice(0,1)}</span>}</div>;
 }
 export function Price({ product }: { product: Product }) {
-  return <div className="priceRow"><strong>{money(product.offer_price ?? product.selling_price)}</strong>{product.offer_price && <del>{money(product.selling_price)}</del>}</div>;
+  return <div className="priceRow"><strong>{product.kind === "service" && <span className="from">From </span>}{money(product.offer_price ?? product.selling_price)}</strong>{product.offer_price && <del>{money(product.selling_price)}</del>}</div>;
 }
 export function ProductCard({ product }: { product: Product }) {
   return <article className="card productCard"><Link className="photoLink" href={"/products/" + product.id} aria-label={"View " + product.name}><ProductImage product={product} /></Link>
-    <div className="cardBody">{product.category && <span className="kicker">{product.category}</span>}
+    <div className="cardBody">{(product.category || product.kind === "service") && <span className="kicker">{[product.kind === "service" ? "Service" : null, product.category].filter(Boolean).join(" · ")}</span>}
     <h3><Link href={"/products/" + product.id}>{product.name}</Link></h3><Price product={product}/>
-    {product.vendor_slug && <Link className="shopLink" href={"/stores/" + encodeURIComponent(product.vendor_slug)}>{[product.vendor_name, product.vendor_city].filter(Boolean).join(" · ")} →</Link>}
-    {product.stock_status === "out_of_stock" && <small>Out of stock</small>}</div>
+    {product.vendor_slug && <Link className="shopLink" href={"/stores/" + encodeURIComponent(product.vendor_slug)}>{product.vendor_name} →</Link>}
+    {product.vendor_slug && <small>{[product.vendor_locality, product.vendor_city].filter(Boolean).join(", ") || "Location not added"}</small>}
+    {product.stock_status === "out_of_stock" && <small className="soldOut">{product.kind === "service" ? "Not taking enquiries" : "Out of stock"}</small>}</div>
   </article>;
 }
 export function Pager({ path, filters, page, more }: { path: string; filters?: Filters; page: number; more: boolean }) {

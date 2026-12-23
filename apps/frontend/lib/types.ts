@@ -1,6 +1,7 @@
 export type Product = {
   id: number;
   vendor_id: number;
+  kind: "product" | "service";
   name: string;
   category: string | null;
   description: string | null;
@@ -33,14 +34,55 @@ export type Order = {
   id: number;
   vendor_id: number;
   product_id: number;
+  kind: "product" | "service";
+  product_name: string | null;
   customer_name: string;
   customer_phone: string;
   quantity: number;
   unit_price: string;
   total_price: string;
   status: string;
+  status_label: string;
+  next_statuses: { status: string; label: string }[];
+  updates: OrderUpdate[];
+  has_tracking_link: boolean;
+  customer_whatsapp_url: string | null;
+  preferred_date: string | null;
   delivery_address: string | null;
   customer_note: string | null;
   created_at: string;
 };
 export type VendorProfile = Vendor & { whatsapp_number: string; contact_phone: string | null };
+
+export type OrderUpdate = { status: string; label: string; actor: string; note: string | null; created_at: string };
+export type Tracking = {
+  reference: string;
+  kind: "product" | "service";
+  product_name: string | null;
+  vendor_name: string;
+  vendor_slug: string | null;
+  quantity: number;
+  unit_price: string;
+  total_price: string;
+  preferred_date: string | null;
+  status: string;
+  status_label: string;
+  finished: boolean;
+  created_at: string;
+  timeline: { status: string; label: string; state: "done" | "skipped" | "current" | "upcoming"; reached_at: string | null }[];
+  updates: OrderUpdate[];
+  can_cancel: boolean;
+  feedback_sent: boolean;
+  whatsapp_url: string | null;
+};
+export type SharedFeedback = {
+  id: number;
+  order_id: number;
+  rating: number;
+  ease: number | null;
+  problem: string | null;
+  suggestion: string | null;
+  comment: string | null;
+  created_at: string;
+};
+export type VendorSummary = { waiting: number; open_orders: number; open_enquiries: number; feedback_count: number; average_rating: number | null };

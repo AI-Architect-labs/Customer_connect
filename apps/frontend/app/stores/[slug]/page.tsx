@@ -1,8 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ApiError, getVendor, getVendorProducts, pageNumber, PAGE_SIZE } from "@/lib/api";
 import { mediaUrl, externalUrl } from "@/lib/display";
 import { ProductGrid, Pager } from "../../Catalogue";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const vendor = await getVendor((await params).slug).catch(() => null);
+  if (!vendor) return { title: "Store" };
+  const description = vendor.description?.slice(0, 160) || [vendor.business_type, vendor.city].filter(Boolean).join(" in ");
+  return { title: vendor.business_name, description, openGraph: { title: vendor.business_name, description } };
+}
 
 export default async function Storefront({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{page?: string; q?: string}> }) {
   const { slug } = await params;

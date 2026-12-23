@@ -21,5 +21,5 @@ export default function Login() {
   return <div className="shell narrow page"><div className="pageHead"><h1>Vendor sign in</h1><p>Manage your storefront, catalogue and customer orders.</p></div>
     <form className="form panel" onSubmit={submit}><label>Email<input type="email" name="email" autoComplete="username" required/></label>
     <label>Password<input type="password" name="password" autoComplete="current-password" required/></label>
-    {error && <p role="alert" className="error">{error}</p>}<button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button><small>New to Customer Connect? <Link href="/vendor/register">Open a store →</Link></small></form></div>;
+    {error && <p role="alert" className="error">{error}</p>}<button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button><small>New to Customer Connect? <Link href="/vendor/register">Open a store →</Link></small><small>Forgot your password? Contact the Customer Connect team. They will check your store details and give you a temporary one.</small></form></div>;
 }

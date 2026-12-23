@@ -10,9 +10,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return <html lang="en"><body>
     <a className="skip" href="#main">Skip to content</a>
     <header><div className="shell mast"><Link href="/" className="brand"><span className="mark" aria-hidden="true">cc</span>Customer Connect</Link>
-      <nav aria-label="Main navigation"><Link href="/">Marketplace</Link><Link href="/brand-board">Brand Board</Link><Link className="vendorLink" href="/vendor/dashboard">Vendor workspace <span aria-hidden="true">↗</span></Link></nav>
+      <nav aria-label="Main navigation"><Link href="/">Marketplace</Link><Link href="/brand-board">Brand Board</Link><Link href="/track">Track order</Link><Link className="vendorLink" href="/vendor/dashboard"><span className="longLabel">Vendor workspace</span><span className="shortLabel">Sell</span></Link></nav>
     </div></header>
     <main id="main">{children}</main>
-    <footer><div className="shell footer"><span className="brand">Customer Connect</span><Link href="/vendor/register">Open a storefront →</Link></div></footer>
+    <footer><div className="shell footer"><span className="brand">Customer Connect</span><nav aria-label="Footer"><Link href="/track">Track an order</Link><Link href="/feedback">Give feedback</Link><Link href="/vendor/register">Open a storefront →</Link></nav></div></footer>
   </body></html>;
 }

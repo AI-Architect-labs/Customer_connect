@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Product, Vendor } from "./types";
 
 export class ApiError extends Error {
@@ -47,9 +48,12 @@ export function getProducts(filters: Filters, page: number) {
 export function getVendors(filters: Filters, page: number) {
   return api<Vendor[]>("/vendors/brand-board?" + listParams(filters, page));
 }
-export function getVendor(slug: string) { return api<Vendor>("/vendors/" + encodeURIComponent(slug)); }
+// Cached per request, so a page and its metadata share one lookup.
+export const getVendor = cache((slug: string) => api<Vendor>("/vendors/" + encodeURIComponent(slug)));
+/** Optional page furniture: discovery still works if this fails. */
+export const getCategories = () => api<{ category: string; count: number }[]>("/products/categories").catch(() => []);
 export function getVendorProducts(slug: string, page: number, q = "") {
   return api<Product[]>("/vendors/" + encodeURIComponent(slug) + "/products?" + listParams({q}, page));
 }
-export const getProduct = (id: number) => api<Product>("/products/" + id);
+export const getProduct = cache((id: number) => api<Product>("/products/" + id));
 export const errorText = (error: unknown) => error instanceof Error ? error.message : "Something went wrong. Try again.";
