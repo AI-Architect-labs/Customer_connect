@@ -113,7 +113,7 @@ function OrderProgress({ token }: { token: string }) {
     {error && <p className="notice error" role="alert">{error}</p>}
     <div className="trackLayout">
       <section className="panel" aria-labelledby="progress"><div className="panelHead"><h2 id="progress">Progress</h2><button className="secondary" onClick={load} disabled={busy}>{busy ? "Refreshing…" : "Refresh"}</button></div>
-        <ol className="timeline">{order.timeline.map(step => <li key={step.status} className={step.state + (["cancelled", "declined"].includes(step.status) ? " closed" : "")} aria-current={step.state === "current" ? "step" : undefined}>
+        <ol className={"timeline" + (order.finished ? " finished" : "")}>{order.timeline.map(step => <li key={step.status} className={step.state + (["cancelled", "declined"].includes(step.status) ? " closed" : "")} aria-current={step.state === "current" ? "step" : undefined}>
           <strong>{step.label}</strong>
           <small>{step.reached_at ? when(step.reached_at) : step.state === "upcoming" ? "Not yet" : "Time not recorded"}</small>
         </li>)}</ol>

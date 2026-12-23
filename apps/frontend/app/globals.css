@@ -210,14 +210,14 @@ summary::-webkit-details-marker { display:none; }
 .timeline { list-style:none; margin:0; padding:0; }
 .timeline li { position:relative; padding:0 0 22px 36px; }
 .timeline li:last-child { padding-bottom:0; }
-.timeline li::before { content:""; position:absolute; left:0; top:2px; width:20px; height:20px; border-radius:50%; border:2px solid #8fa093; background:var(--paper); z-index:1; }
+.timeline li::before { content:""; box-sizing:border-box; position:absolute; left:0; top:2px; width:20px; height:20px; border-radius:50%; border:2px solid #8fa093; background:var(--paper); z-index:1; }
 .timeline li::after { content:""; position:absolute; left:9px; top:22px; bottom:-2px; border-left:2px solid var(--line); }
 .timeline li:last-child::after { display:none; }
+.timeline .current::before { border:6px solid var(--green); }
 .timeline .done::before, .timeline .skipped::before { background:var(--green); border-color:var(--green); }
-.timeline .done::before { content:"✓"; color:white; font-size:12px; line-height:17px; text-align:center; }
+.timeline .done::before, .timeline.finished .current:not(.closed)::before { content:"✓"; border-width:2px; background:var(--green); color:white; font-size:12px; line-height:16px; text-align:center; }
 .timeline .skipped::before { background:var(--pale); }
 .timeline .done::after, .timeline .skipped::after { border-color:var(--green); }
-.timeline .current::before { border:6px solid var(--green); }
 .timeline .current strong { font-size:1.1rem; }
 .timeline .closed::before { border-color:#8f321e; }
 .timeline .upcoming strong { font-weight:500; color:var(--soft); }
@@ -227,6 +227,7 @@ summary::-webkit-details-marker { display:none; }
 .facts dd { margin:0; overflow-wrap:anywhere; white-space:pre-line; }
 .updates { list-style:none; margin:.5rem 0 1.2rem; padding:0; display:grid; gap:12px; }
 .updates li { border-left:2px solid var(--line); padding-left:12px; }
+.updates strong, .updates small { display:block; }
 .updates p { margin:.1rem 0; overflow-wrap:anywhere; }
 .feedbackBox>summary { font-size:1.1rem; }
 

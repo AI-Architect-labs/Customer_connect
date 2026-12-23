@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import test from "node:test";
 import { chromium } from "playwright-core";
 import { startFixture } from "./browser-fixture.mjs";
 
-test("seller publishes a product and fulfils a mobile guest order", { timeout: 180000 }, async t => {
+const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+
+test("seller and guest complete orders, enquiries, tracking and feedback", { timeout: 300000 }, async t => {
   const origin = await startFixture(t);
   const browser = await chromium.launch(process.env.CC_BROWSER ? { executablePath: process.env.CC_BROWSER } : { channel: "chrome" });
   t.after(() => browser.close());
@@ -17,10 +20,15 @@ test("seller publishes a product and fulfils a mobile guest order", { timeout: 1
     const page = await context.newPage();
     page.setDefaultTimeout(12000);
     page.on("pageerror", err => errors.push(err.message));
+    page.on("console", entry => { if (/Content Security Policy|hydrat/i.test(entry.text())) errors.push(entry.text()); });
     return page;
   }
   async function verifyLayout(page, name) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + " horizontal overflow");
+    // Evaluate through the test protocol: the page's own policy blocks foreign scripts.
+    await page.evaluate(source => { if (!window.axe) (0, eval)(source); }, await readFile(axe, "utf8"));
+    const { violations } = await page.evaluate(() => window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }));
+    assert.deepEqual(violations.map(item => [item.id, item.nodes.map(node => node.target.join(" "))]), [], name + " accessibility");
     if (process.env.CC_SCREENSHOTS) {
       await mkdir(process.env.CC_SCREENSHOTS, {recursive:true});
       await page.screenshot({ path:path.join(process.env.CC_SCREENSHOTS, name + ".png"), fullPage:true });
@@ -81,6 +89,16 @@ test("seller publishes a product and fulfils a mobile guest order", { timeout: 1
   await customer.getByRole("link",{name:item,exact:true}).waitFor();
   await verifyLayout(customer, "store-mobile");
   await customer.goto(origin);
+  await customer.getByRole("heading",{name:"How ordering works"}).waitFor();
+  await verifyLayout(customer, "home-mobile");
+  await customer.getByRole("navigation",{name:"Categories"}).getByRole("link",{name:"Home textiles"}).click();
+  await customer.getByRole("heading",{name:"Home textiles", level:2}).waitFor();
+  await customer.getByText("Price, type and sorting").click();
+  await customer.getByLabel("Lowest price (₹)").fill("800");
+  await button(customer,"Search").click();
+  await customer.getByRole("heading",{name:"No matching products"}).waitFor();
+  await customer.getByRole("link",{name:"Clear search and filters"}).click();
+  await customer.getByRole("heading",{name:"How ordering works"}).waitFor();
   await customer.getByLabel("Search products").fill("indigo");
   await button(customer,"Search").click();
   await customer.getByRole("heading",{name:"Search results"}).waitFor();
@@ -113,16 +131,126 @@ test("seller publishes a product and fulfils a mobile guest order", { timeout: 1
   assert.ok(url.searchParams.get("text").includes(item));
   await verifyLayout(customer, "order-mobile");
 
+  // Tracking: the private token stays in the fragment and survives a reload.
+  await customer.getByRole("link",{name:"Track progress"}).click();
+  await customer.waitForURL(/\/track#[\w-]{43}$/);
+  const firstLink = customer.url();
+  await customer.getByRole("heading",{name:"Order placed", level:1}).waitFor();
+  assert.equal(await customer.locator('[aria-current="step"]').innerText().then(text => text.split("\n")[0]), "Order placed");
+  assert.ok(!(await customer.locator("main").innerText()).includes("2025550125"), "tracking page exposes the customer's phone");
+  await verifyLayout(customer, "track-mobile");
+
+  await seller.setViewportSize({width:1280,height:800});
   await button(seller,"Orders").click();
-  await seller.getByLabel("Order status").selectOption("confirmed");
-  await seller.getByText("Order status updated.").waitFor();
+  await button(seller,"Confirm order CC-1").click();
+  await seller.getByText("Progress updated.").waitFor();
+  await seller.getByText("History and more options").click();
+  await seller.getByLabel("Status").selectOption("preparing");
+  await seller.getByLabel(/^Note for the customer/).fill("Wrapping it this evening.");
+  await button(seller,"Save update").click();
+  await seller.locator(".badge").filter({hasText:"Preparing"}).waitFor();
+  await verifyLayout(seller, "vendor-orders");
+  await seller.setViewportSize({width:360,height:800});
+  await verifyLayout(seller, "vendor-orders-mobile");
+  await seller.setViewportSize({width:1280,height:800});
+
+  await button(customer,"Refresh").click();
+  await customer.getByRole("heading",{name:"Preparing", level:1}).waitFor();
+  await customer.getByText("Wrapping it this evening.").waitFor();
+  assert.equal(await customer.getByRole("button",{name:/Cancel this/}).count(), 0);
+
+  // A replacement link disables the first one.
+  await button(seller,"Create a new link").click();
+  await button(seller,"Replace link").click();
+  const sendLink = await seller.getByRole("link",{name:/Send on WhatsApp/}).getAttribute("href");
+  const secondLink = new URL(sendLink).searchParams.get("text").match(/https?:\S+/)[0];
+  await customer.reload();
+  await customer.getByRole("heading",{name:"Unable to open this order"}).waitFor();
+  assert.notEqual(secondLink, firstLink);
+  await customer.goto(origin + "/track");
+  await customer.getByRole("heading",{name:"Saved on this device"}).waitFor();
+  await customer.getByLabel("Tracking link").fill(secondLink);
+  await button(customer,"Open order").click();
+  await customer.getByRole("heading",{name:"Preparing", level:1}).waitFor();
+
+  for (const [action, label] of [["Mark ready for dispatch","Ready for dispatch"],["Send out for delivery","Out for delivery"],["Mark delivered","Delivered"]]) {
+    await button(seller, action + " CC-1").click();
+    await seller.locator(".badge").filter({hasText:label}).waitFor();
+  }
+  await button(customer,"Refresh").click();
+  await customer.getByRole("heading",{name:"Delivered", level:1}).waitFor();
+  await customer.setViewportSize({width:1280,height:800});
+  await verifyLayout(customer, "track-delivered");
+  await customer.setViewportSize({width:390,height:844});
+  await customer.getByRole("radio",{name:/Good/}).check();
+  await customer.getByLabel(/^What should we improve/).fill("Show more colours.");
+  await button(customer,"Send feedback").click();
+  await customer.getByRole("heading",{name:"Thank you"}).waitFor();
+  await customer.reload();
+  await customer.getByText("You have already sent feedback").waitFor();
+  await button(seller,"Feedback").click();
+  await seller.getByText("Show more colours.").waitFor();
+  await button(seller,"Give feedback").click();
+  await seller.getByRole("radio",{name:/Excellent/}).check();
+  await verifyLayout(seller, "vendor-feedback");
+  await button(seller,"Send feedback").click();
+  await seller.getByRole("heading",{name:"Thank you"}).waitFor();
+
+  // Services are enquiries with their own steps, and a guest can withdraw one.
+  await button(seller,"Catalogue").click();
+  await button(seller,"Add a product").click();
+  await seller.getByLabel("What are you listing?").selectOption("service");
+  await seller.getByLabel("Service name").fill("Room styling visit");
+  await seller.getByLabel(/^Starting price/).fill("2500");
+  await button(seller,"Publish product").click();
+  await seller.getByText("Product published.").waitFor();
+  await customer.goto(origin + "/?kind=service");
+  await customer.getByRole("link",{name:"Room styling visit",exact:true}).click();
+  await button(customer,"Enquire on WhatsApp").click();
+  await customer.getByLabel("Your name").fill("Test buyer");
+  await customer.getByLabel("Phone number").fill("+12025550125");
+  await customer.getByLabel(/^Preferred date/).fill(new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10));
+  await verifyLayout(customer, "enquiry-form-mobile");
+  await button(customer,"Send enquiry").click();
+  await customer.getByRole("link",{name:"Track progress"}).click();
+  await customer.getByRole("heading",{name:"Enquiry sent", level:1}).waitFor();
+  await button(seller,"Orders").click();
+  await seller.getByRole("button",{name:/^Accept enquiry/}).waitFor();
+  await button(customer,"Cancel this enquiry").click();
+  await customer.getByLabel(/^Reason/).fill("Plans changed.");
+  await button(customer,"Confirm cancellation").click();
+  await customer.getByRole("heading",{name:"Cancelled", level:1}).waitFor();
+  await seller.getByRole("button",{name:/^Accept enquiry/}).click();
+  await seller.getByRole("alert").filter({hasText:/\w/}).waitFor();
+  await seller.getByLabel("Show").selectOption("finished");
+  await seller.locator(".badge").filter({hasText:"Cancelled"}).waitFor();
+
+  await customer.goto(origin + "/feedback");
+  await verifyLayout(customer, "feedback-mobile");
+  await customer.getByRole("radio",{name:/Okay/}).first().check();
+  await button(customer,"Send feedback").click();
+  await customer.getByRole("heading",{name:"Thank you"}).waitFor();
+  await customer.goto(origin + "/track");
+  await customer.getByRole("heading",{name:"Saved on this device"}).waitFor();
+  await verifyLayout(customer, "saved-orders-mobile");
+
+  const newPassword = randomBytes(18).toString("hex");
+  await button(seller,"Business profile").click();
+  await seller.getByLabel("Current password").fill(password);
+  await seller.getByLabel(/^New password/).fill(newPassword);
+  await seller.getByLabel("Repeat new password").fill(newPassword);
+  await button(seller,"Change password").click();
+  await seller.getByText("Password changed.").waitFor();
+  await verifyLayout(seller, "vendor-profile");
   await button(seller,"Log out").click();
   await seller.waitForURL("**/vendor/login");
   await seller.goto(origin + "/vendor/dashboard");
   await seller.waitForURL("**/vendor/login");
   await seller.getByLabel("Email").fill(email);
-  await seller.getByLabel("Password").fill(password);
+  await verifyLayout(seller, "vendor-login");
+  await seller.getByLabel("Password").fill(newPassword);
   await button(seller,"Sign in").click();
+  await button(seller,"Catalogue").click();
   await button(seller,"Retire " + item).click();
   await button(seller,"Confirm retirement").click();
   await seller.getByText("Product retired.").waitFor();
