@@ -11,3 +11,5 @@
 | Operations | Caddy, Docker Compose, PostgreSQL clients in the database container, Python standard library and systemd backup units. |
 
 requirements.txt defines supported Python dependency ranges. infra/docker/runtime.lock pins the production runtime. Update both after compatibility testing. Keep browser test dependencies separate from production images. Commit lockfile changes with build, advisory and workflow evidence.
+
+The trial uses Render and Neon as hosting services. The application has no code dependency on either.

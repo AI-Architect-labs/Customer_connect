@@ -121,13 +121,14 @@ def upload_product_image(
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
     destination, product.image_url = save_image(
-        image.file.read(MAX_BYTES + 1), image.content_type, vendor.id
+        db, image.file.read(MAX_BYTES + 1), image.content_type, vendor.id
     )
     try:
         db.commit()
     except SQLAlchemyError:
         db.rollback()
-        destination.unlink(missing_ok=True)
+        if destination:
+            destination.unlink(missing_ok=True)
         raise
     db.refresh(product)
     return product

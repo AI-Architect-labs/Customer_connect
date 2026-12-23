@@ -20,6 +20,10 @@ Failures found and fixed in this pass: tests read the private `.env`; tests shar
 
 Not verified: physical phones, Safari and Firefox, screen readers, sustained load, public certificates, real WhatsApp delivery, off-host backups and an independent security test.
 
+### Trial package
+
+The trial container was run locally with 512 MB and 0.1 CPU, against PostgreSQL 16. It used 158 MB. Registration, a 12-megapixel photo, an order and tracking worked, and all survived a restart. Waking took 84 to 87 seconds and the photo took 19 seconds. Python tests now total 36 passed. See [the trial guide](FREE_TRIAL.md).
+
 ### Before a public launch
 
 1. Choose and approve a Linux host and a domain, then point DNS at the host.

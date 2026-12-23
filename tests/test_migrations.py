@@ -6,7 +6,7 @@ from sqlalchemy import create_engine, inspect, text
 from scripts import schema_v1
 from scripts.migrate import migrate, prepare_local, snapshot_sqlite
 from scripts.release import validate_snapshot
-from scripts.schema_v2 import schema
+from scripts.schema_v3 import schema
 
 
 def make_legacy(path: Path):
@@ -33,7 +33,7 @@ def test_migrate_legacy_and_retry(tmp_path):
     migrate(engine)
     migrate(engine)
     with engine.connect() as db:
-        assert set(db.scalars(text("SELECT revision FROM cc_schema_version"))) == {1, 2}
+        assert set(db.scalars(text("SELECT revision FROM cc_schema_version"))) == {1, 2, 3}
         assert db.execute(text("SELECT id, total_price, request_key FROM orders")).one() == (17, 48.5, None)
         assert "auth_sessions" in inspect(db).get_table_names()
         assert any(i["name"] == "ix_products_vendor_active_id" for i in inspect(db).get_indexes("products"))

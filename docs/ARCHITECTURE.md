@@ -40,6 +40,8 @@ Registration creates one vendor and owner in a transaction. Email and storefront
 | `order_events` | `order_id`, `status`, `actor`, `note`, `created_at` | Append-only history |
 | `feedback` | `audience`, `vendor_id`, `order_id`, ratings, text, `shared_with_vendor`, `status`, `request_key` | Private feedback and its review state |
 
+Revision 3 adds `media_files` (`vendor_id`, `path`, `content`), used only when `MEDIA_STORAGE=database`. See [the trial guide](FREE_TRIAL.md).
+
 ## Order tracking
 
 ```mermaid

@@ -48,4 +48,4 @@ The browser test launches loopback services with synthetic contacts and temporar
 
 ## Handover
 
-[Readiness and test results](docs/PROJECT_STATUS.md) · [Requirements traceability](docs/TRACEABILITY.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API_SPEC.md) · [KT](docs/KNOWLEDGE_TRANSFER.md) · [Production deployment and rollback](infra/docker/README.md) · [Security](docs/SECURITY.md) · [WhatsApp](docs/WHATSAPP.md) · [Decisions](docs/DECISIONS.md)
+[Readiness and test results](docs/PROJECT_STATUS.md) · [Requirements traceability](docs/TRACEABILITY.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API_SPEC.md) · [KT](docs/KNOWLEDGE_TRANSFER.md) · [Production deployment and rollback](infra/docker/README.md) · [Security](docs/SECURITY.md) · [Free trial](docs/FREE_TRIAL.md) · [WhatsApp](docs/WHATSAPP.md) · [Decisions](docs/DECISIONS.md)

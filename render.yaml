@@ -1,0 +1,20 @@
+# Free one-month trial. See docs/FREE_TRIAL.md. Production uses compose.production.yml.
+services:
+  - type: web
+    name: customer-connect-trial
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./infra/docker/trial.Dockerfile
+    dockerContext: .
+    # Liveness only, so checks do not keep the free database awake.
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP

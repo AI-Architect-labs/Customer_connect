@@ -7,11 +7,15 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 from PIL import Image, UnidentifiedImageError
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from ..core.config import settings
+from ..models import MediaFile
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_PIXELS = 16_000_000
+MAX_DATABASE_IMAGES = 200  # Per vendor, to protect a small database.
 FORMATS = {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}
 MANAGED = re.compile(r"/media/products/[0-9]+/[0-9a-f]{32}\.(?:jpg|png|webp)\Z")
 
@@ -52,8 +56,9 @@ def handoff_image_url(value: str | None) -> str | None:
 
 
 def save_image(
-    data: bytes, content_type: str | None, vendor_id: int
-) -> tuple[Path, str]:
+    db: Session, data: bytes, content_type: str | None, vendor_id: int
+) -> tuple[Path | None, str]:
+    """Store a processed image. Returns the file to remove if the caller's commit fails, and its URL."""
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "Image must be 5 MB or smaller")
     expected = FORMATS.get(content_type or "")
@@ -77,6 +82,13 @@ def save_image(
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         raise HTTPException(415, "Image data could not be decoded") from None
     relative = Path("products") / str(vendor_id) / f"{uuid4().hex}.webp"
+    url = f"/media/{relative.as_posix()}"
+    if settings.media_storage == "database":
+        stored = select(func.count()).select_from(MediaFile).where(MediaFile.vendor_id == vendor_id)
+        if db.scalar(stored) >= MAX_DATABASE_IMAGES:
+            raise HTTPException(409, "This store has reached its photo limit")
+        db.add(MediaFile(vendor_id=vendor_id, path=url, content=encoded.getvalue()))
+        return None, url
     destination = Path(settings.media_root) / relative
     try:
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -84,4 +96,4 @@ def save_image(
     except OSError:
         destination.unlink(missing_ok=True)
         raise HTTPException(503, "Image storage unavailable") from None
-    return destination, f"/media/{relative.as_posix()}"
+    return destination, url

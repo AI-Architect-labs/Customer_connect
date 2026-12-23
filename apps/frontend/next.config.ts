@@ -28,6 +28,9 @@ const config: NextConfig = {
         { key: "Content-Security-Policy", value: policy },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "X-Content-Type-Options", value: "nosniff" },
+        // Keep an invited trial out of search results.
+        ...(process.env.TRIAL_SITE === "1" ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] : []),
+        { key: "Strict-Transport-Security", value: "max-age=31536000" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       ],
     }];

@@ -5,17 +5,21 @@ from pathlib import Path
 from time import perf_counter
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from scripts.migrate import prepare_local
 
+from .api.deps import get_db
 from .api.router import api_router
 from .core.config import settings
 from .core.traffic import TrafficLimits
 from .db.session import engine
+from .models import MediaFile
 from .services.media import MANAGED
 
 logger = logging.getLogger("uvicorn.error")
@@ -38,7 +42,11 @@ app = FastAPI(
     description="Customer Connect multi-vendor marketplace API",
     lifespan=lifespan,
 )
-app.add_middleware(TrafficLimits, api_prefix=settings.api_prefix)
+app.add_middleware(
+    TrafficLimits,
+    api_prefix=settings.api_prefix,
+    client_ip_header=settings.client_ip_header,
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
@@ -110,16 +118,20 @@ app.include_router(api_router, prefix=settings.api_prefix)
 
 
 @app.get("/media/products/{vendor_id}/{filename}", include_in_schema=False)
-def media(vendor_id: int, filename: str):
+def media(vendor_id: int, filename: str, db: Session = Depends(get_db)):
     path = f"/media/products/{vendor_id}/{filename}"
     if not MANAGED.fullmatch(path):
         raise HTTPException(404)
+    headers = {"Cache-Control": "public, max-age=31536000, immutable"}
+    if settings.media_storage == "database":
+        content = db.scalar(select(MediaFile.content).where(MediaFile.path == path))
+        if content is None:
+            raise HTTPException(404)
+        return Response(content, media_type="image/webp", headers=headers)
     file = Path(settings.media_root) / "products" / str(vendor_id) / filename
     if not file.is_file():
         raise HTTPException(404)
-    return FileResponse(
-        file, headers={"Cache-Control": "public, max-age=31536000, immutable"}
-    )
+    return FileResponse(file, headers=headers)
 
 
 @app.get("/", tags=["meta"])

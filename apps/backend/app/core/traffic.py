@@ -39,8 +39,9 @@ class SlidingWindow:
 class TrafficLimits:
     """Single event-loop worker. Reverse proxy enforces the same upload ceiling."""
 
-    def __init__(self, app, api_prefix):
+    def __init__(self, app, api_prefix, client_ip_header=""):
         self.app = app
+        self.client_ip_header = client_ip_header.lower().encode()
         self.windows = {
             (method, api_prefix + path): SlidingWindow(count, seconds)
             for method, path, count, seconds in [
@@ -56,14 +57,19 @@ class TrafficLimits:
             ]
         }
 
+    def address(self, scope) -> str:
+        if self.client_ip_header:
+            value = dict(scope["headers"]).get(self.client_ip_header)
+            if value:
+                return value.decode("latin-1")[:64]
+        return (scope.get("client") or ("local",))[0]
+
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         path = scope["path"].rstrip("/")
         window = self.windows.get((scope["method"], path))
-        if window and not window.allow(
-            (scope.get("client") or ("local",))[0], monotonic()
-        ):
+        if window and not window.allow(self.address(scope), monotonic()):
             return await JSONResponse(
                 {"detail": "Too many requests. Please try again later."},
                 status_code=429,

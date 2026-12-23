@@ -263,3 +263,32 @@ def test_discovery_filters_effective_prices_and_suspended_stores(isolated):
     assert client.get("/api/v1/vendors/" + profile["slug"]).status_code == 404
     assert client.get(filtered).json() == []
     assert client.get(f"/api/v1/products/{ids[0]}").status_code == 404
+
+
+def test_photos_can_live_in_the_database(isolated, tmp_path, monkeypatch):
+    client, _ = isolated
+    monkeypatch.setattr(settings, "media_storage", "database")
+    monkeypatch.setattr("apps.backend.app.services.media.MAX_DATABASE_IMAGES", 1)
+    seller = create_vendor(client, "dbphoto")
+    product = client.post(
+        "/api/v1/products", headers=seller, json={"name": "Vase", "selling_price": "90.00"}
+    ).json()
+    png = BytesIO()
+    Image.new("RGB", (8, 8), "blue").save(png, "PNG")
+
+    def upload():
+        return client.post(
+            f"/api/v1/products/{product['id']}/image",
+            headers=seller,
+            files={"image": ("vase.png", png.getvalue(), "image/png")},
+        )
+
+    response = upload()
+    assert response.status_code == 200, response.text
+    path = response.json()["image_url"].removeprefix("https://shops.example.org")
+    served = client.get(path)
+    assert served.headers["content-type"] == "image/webp"
+    assert Image.open(BytesIO(served.content)).size == (8, 8)
+    assert not (tmp_path / "media").exists()
+    assert client.get(path.replace(".webp", "0.webp")).status_code == 404
+    assert upload().status_code == 409

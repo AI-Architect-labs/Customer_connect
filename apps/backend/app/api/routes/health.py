@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from ...models import (
     AuthSession,
     Feedback,
+    MediaFile,
     Order,
     OrderEvent,
     Product,
@@ -32,6 +33,7 @@ def ready(db: Session = Depends(get_db)) -> dict[str, str]:
             Order,
             OrderEvent,
             Feedback,
+            MediaFile,
             AuthSession,
         ):
             db.execute(select(model).limit(0))

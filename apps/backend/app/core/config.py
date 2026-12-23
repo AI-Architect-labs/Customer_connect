@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     default_phone_region: str = "IN"
     public_api_origin: str = "http://localhost:8000"
     media_root: str = "data/uploads"
+    # "database" suits hosts whose disk is erased on restart.
+    media_storage: Literal["disk", "database"] = "disk"
+    # Header holding the visitor address, set only behind an edge that overwrites it.
+    client_ip_header: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env", extra="ignore", hide_input_in_errors=True

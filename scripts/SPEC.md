@@ -7,3 +7,4 @@ Run scripts from the repository root as Python modules. `check_specs.py` checks 
 Update this file whenever this folder gains or loses a responsibility, a key dependency, or an important operational assumption.
 
 `schema_v2.py` freezes revision 2. `feedback.py` lists, marks and deletes private feedback. `vendor_password.py` issues a temporary password to a verified vendor.
+`schema_v3.py` freezes revision 3. `trial_server.py` migrates, then runs the API and web server together in the trial container.

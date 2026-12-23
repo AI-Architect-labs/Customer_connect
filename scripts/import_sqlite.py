@@ -9,7 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from scripts import schema_v1
 from scripts.migrate import LATEST, applied, backfill_v2
-from scripts.schema_v2 import business_tables, sessions
+from scripts.schema_v3 import business_tables, sessions
 
 # Columns and tables that older snapshots may legitimately lack.
 ORIGINAL = {t.name: {c.name for c in t.columns} - {"request_key", "image_url"} for t in schema_v1.business_tables}

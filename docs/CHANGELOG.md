@@ -29,6 +29,7 @@ Commit `096b9d4` records the original source snapshot. The original local folder
 | Vendor workspace | Added totals, open and finished views, one-tap next steps, customer chat, store link copying, shared feedback and password change. |
 | Security | Added a Content Security Policy and HSTS, fixed the token algorithm in code, blocked common passwords, ended sessions on password change and extended rate limits. |
 | Data | Added additive schema revision 2, automatic local copies before upgrades and imports from all earlier versions. |
+| Trial hosting | Added a single-container trial for Render and Neon, optional photo storage in the database (schema revision 3) and a trusted visitor-address header for rate limits. |
 | Verification | Isolated tests from private settings. Added accessibility checks and extended the browser and deployment rehearsals. |
 
 Use `git diff 096b9d4..HEAD` for the file-level release history and `git status --short` for later uncommitted work. See [release evidence](PROJECT_STATUS.md) for tested environments and outstanding launch gates.

@@ -8,10 +8,10 @@ from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.schema import CreateColumn
 
-from scripts import schema_v2
+from scripts import schema_v2, schema_v3
 from scripts.schema_v1 import business_tables, schema
 
-LATEST = 2
+LATEST = 3
 
 
 def migrate(engine: Engine) -> None:
@@ -27,7 +27,7 @@ def migrate(engine: Engine) -> None:
         versions = applied(db)
         if versions - set(range(1, LATEST + 1)):
             raise RuntimeError("Unknown schema revision; use the matching release")
-        for revision, upgrade in ((1, upgrade_v1), (2, upgrade_v2)):
+        for revision, upgrade in ((1, upgrade_v1), (2, upgrade_v2), (3, upgrade_v3)):
             if revision not in versions:
                 upgrade(db)
                 db.execute(text("INSERT INTO cc_schema_version(revision) VALUES (:r)"), {"r": revision})
@@ -73,6 +73,12 @@ def snapshot_sqlite(engine: Engine) -> Path | None:
         writer.close()
         reader.close()
     return target
+
+
+def upgrade_v3(db: Connection) -> None:
+    if "media_files" in inspect(db).get_table_names():
+        raise RuntimeError("Unexpected revision 3 table; restore an intact backup before migrating")
+    schema_v3.media_files.create(db)
 
 
 def upgrade_v2(db: Connection) -> None:

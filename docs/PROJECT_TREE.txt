@@ -44,6 +44,7 @@ customer-connect/
   apps/backend/app/models/__init__.py
   apps/backend/app/models/auth_session.py
   apps/backend/app/models/feedback.py
+  apps/backend/app/models/media_file.py
   apps/backend/app/models/order.py
   apps/backend/app/models/order_event.py
   apps/backend/app/models/product.py
@@ -136,6 +137,7 @@ customer-connect/
   docs/CHANGE_PROCESS.md
   docs/DECISIONS.md
   docs/FOLDER_INVENTORY.json
+  docs/FREE_TRIAL.md
   docs/KNOWLEDGE_TRANSFER.md
   docs/OPERATIONS.md
   docs/PRODUCT_SPEC.md
@@ -169,11 +171,13 @@ customer-connect/
   infra/docker/api.Dockerfile
   infra/docker/init-role.sh
   infra/docker/runtime.lock
+  infra/docker/trial.Dockerfile
   infra/docker/web.Dockerfile
   infra/systemd/SPEC.md
   infra/systemd/customer-connect-backup.service
   infra/systemd/customer-connect-backup.timer
   pyproject.toml
+  render.yaml
   requirements.txt
   scripts/SPEC.md
   scripts/check_specs.py
@@ -184,6 +188,8 @@ customer-connect/
   scripts/release.py
   scripts/schema_v1.py
   scripts/schema_v2.py
+  scripts/schema_v3.py
+  scripts/trial_server.py
   scripts/vendor_password.py
   scripts/vendor_visibility.py
   tests/SPEC.md

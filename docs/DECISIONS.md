@@ -22,3 +22,5 @@ The first three decisions come from the original MVP handover. The remaining dec
 | Review feedback and reset passwords from the host | It avoids exposing an admin login before an admin role is defined. It suits a small number of vendors. |
 | Never upgrade an existing database at startup | The API refuses an older schema and names the command to run. That command copies a local SQLite file first. |
 | Recover from the snapshot after a failed schema upgrade | The previous release rejects revision 2. Additive changes make the upgrade safe to repeat, but going back to an older release needs the pre-deploy backup. |
+| Run the invited trial on Render and Neon | Both have free plans, and the database plan has no 30-day expiry. One container fits the memory limit. The self-hosted design is unchanged. |
+| Store trial photos in the database | Free hosts erase local files. `MEDIA_STORAGE=database` is off by default, so production keeps its media volume. |

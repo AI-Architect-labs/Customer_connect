@@ -19,7 +19,7 @@ from tests.test_migrations import make_legacy
 UPGRADE_CHECK = """
 import os
 from sqlalchemy import create_engine, inspect, text
-from scripts import schema_v1, schema_v2
+from scripts import schema_v1, schema_v3
 from scripts.migrate import migrate
 engine = create_engine(os.environ["DATABASE_URL"].rsplit("/", 1)[0] + "/upgrade_check")
 schema_v1.schema.create_all(engine)
@@ -42,7 +42,7 @@ with engine.connect() as db:
     row = db.execute(text("SELECT status, total_price, kind, product_name FROM orders")).one()
     assert (row.status, str(row.total_price), row.kind, row.product_name) == ("packed", "48.50", "product", "Book"), row
     assert db.scalar(text("SELECT count(*) FROM order_events WHERE order_id=17 AND status='initiated'")) == 1
-    for name, table in schema_v2.schema.tables.items():
+    for name, table in schema_v3.schema.tables.items():
         assert {c["name"] for c in inspect(db).get_columns(name)} == set(table.columns.keys()), name
 """
 

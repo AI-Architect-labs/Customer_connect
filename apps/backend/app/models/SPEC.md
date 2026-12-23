@@ -8,3 +8,4 @@ Update this file whenever this folder gains or loses a responsibility, a key dep
 
 ## Revision 2
 `order_events` is an append-only history. `feedback` is private and may reference a vendor or order. Models must match the frozen schema in `scripts/schema_v2.py`.
+`media_files` holds product photos only when `MEDIA_STORAGE=database`.

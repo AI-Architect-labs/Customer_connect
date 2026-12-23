@@ -50,3 +50,22 @@ def test_private_env_files_cannot_change_the_token_algorithm(tmp_path):
     env = tmp_path / ".env"
     env.write_text("JWT_ALGORITHM=none\n", encoding="utf-8")
     assert not hasattr(Settings(_env_file=env), "jwt_algorithm")
+
+
+def test_trial_accepts_the_connection_string_neon_displays():
+    from scripts.trial_server import database_url
+
+    shown = "'postgresql://owner:secret@ep-cool-1-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require'"
+    assert database_url(shown) == (
+        "postgresql+psycopg://owner:secret@ep-cool-1.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+    )
+    with pytest.raises(ValueError):
+        database_url("https://example.com")
+
+
+def test_limits_can_follow_a_trusted_edge_header():
+    from apps.backend.app.core.traffic import TrafficLimits
+
+    scope = {"headers": [(b"cf-connecting-ip", b"203.0.113.9")], "client": ("10.0.0.1", 1)}
+    assert TrafficLimits(None, "").address(scope) == "10.0.0.1"
+    assert TrafficLimits(None, "", "CF-Connecting-IP").address(scope) == "203.0.113.9"
