@@ -16,7 +16,7 @@
 | Existing data | A copy of the owner's local database upgraded to revision 2 with every existing row unchanged. The original was not modified. |
 | Dependencies | npm audit found no known vulnerabilities. pip-audit found one in Pillow 13.0.0, with no fixed release. The affected feature is not used. See [security](SECURITY.md). |
 
-Failures found and fixed in this pass: tests read the private `.env`; tests shared a registration limit; history entries and the current step were drawn incorrectly; the new rehearsal first called a wrong registration path.
+Failures found and fixed in this pass: a restore could connect while PostgreSQL was still finishing first-time setup; tests read the private `.env`; tests shared a registration limit; history entries and the current step were drawn incorrectly; the new rehearsal first called a wrong registration path.
 
 Not verified: physical phones, Safari and Firefox, screen readers, sustained load, public certificates, real WhatsApp delivery, off-host backups and an independent security test.
 

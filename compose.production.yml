@@ -34,7 +34,8 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./infra/docker/init-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "customer_connect", "-d", "customer_connect"]
+      # Over TCP: the temporary server used during first-time setup listens only on its socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "customer_connect", "-d", "customer_connect"]
       interval: 5s
       timeout: 3s
       retries: 20
