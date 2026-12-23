@@ -7,7 +7,12 @@ from pathlib import Path
 from sqlalchemy import MetaData, Table, create_engine, func, inspect, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from scripts.schema_v1 import business_tables, sessions
+from scripts import schema_v1
+from scripts.migrate import LATEST, applied, backfill_v2
+from scripts.schema_v2 import business_tables, sessions
+
+# Columns and tables that older snapshots may legitimately lack.
+ORIGINAL = {t.name: {c.name for c in t.columns} - {"request_key", "image_url"} for t in schema_v1.business_tables}
 
 
 def transfer(source_path, target):
@@ -22,17 +27,21 @@ def transfer(source_path, target):
                 raise ValueError("SQLite integrity check failed")
             if old.exec_driver_sql("PRAGMA foreign_key_check").first():
                 raise ValueError("SQLite references are incomplete")
-            if list(new.scalars(text("SELECT revision FROM cc_schema_version"))) != [1]:
-                raise ValueError("Migrate the empty destination to revision 1 first")
-            new.exec_driver_sql("LOCK TABLE users, vendors, products, orders, auth_sessions IN ACCESS EXCLUSIVE MODE")
+            if LATEST not in applied(new):
+                raise ValueError(f"Migrate the empty destination to revision {LATEST} first")
+            names = ", ".join(t.name for t in (*business_tables, sessions))
+            new.exec_driver_sql(f"LOCK TABLE {names} IN ACCESS EXCLUSIVE MODE")
             if any(new.scalar(select(func.count()).select_from(t)) for t in (*business_tables, sessions)):
                 raise ValueError("Import destination must be empty")
-            if not {t.name for t in business_tables} <= set(inspect(old).get_table_names()):
+            available = set(inspect(old).get_table_names())
+            if not set(ORIGINAL) <= available:
                 raise ValueError("Source snapshot is missing business tables")
             counts = {}
             for dest in business_tables:
+                if dest.name not in available:
+                    continue
                 legacy = Table(dest.name, MetaData(), autoload_with=old)
-                required = {c.name for c in dest.columns} - {"request_key", "image_url"}
+                required = ORIGINAL.get(dest.name, set(dest.c.keys()))
                 if not required <= set(legacy.c.keys()) <= set(dest.c.keys()):
                     raise ValueError(f"Unrecognized columns in source {dest.name}")
                 count = old.scalar(select(func.count()).select_from(legacy))
@@ -40,16 +49,22 @@ def transfer(source_path, target):
                     new.execute(dest.insert(), [dict(row) for row in batch])
                 if count != new.scalar(select(func.count()).select_from(dest)):
                     raise ValueError(f"Row count mismatch for {dest.name}")
-                # PostgreSQL sequence ownership and table names are fixed by migration 1.
-                new.execute(text(f"SELECT setval(pg_get_serial_sequence('{dest.name}', 'id'), "
-                                 f"COALESCE(MAX(id), 1), COUNT(*) > 0) FROM {dest.name}"))
+                reset_sequence(new, dest.name)
                 counts[dest.name] = count
+            backfill_v2(new)
+            reset_sequence(new, "order_events")
             if new.scalar(text("SELECT count(*) FROM orders o JOIN products p ON p.id=o.product_id "
                                "WHERE p.vendor_id <> o.vendor_id")):
                 raise ValueError("Order ownership check failed")
             return counts
     finally:
         source.dispose()
+
+
+def reset_sequence(db, name):
+    # Table names come from the frozen schema, never from the snapshot.
+    db.execute(text(f"SELECT setval(pg_get_serial_sequence('{name}', 'id'), "
+                    f"COALESCE(MAX(id), 1), COUNT(*) > 0) FROM {name}"))
 
 
 if __name__ == "__main__":

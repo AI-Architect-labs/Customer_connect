@@ -8,8 +8,9 @@ from sqlalchemy.orm import Session
 
 from ...models.product import Product
 from ...models.vendor import Vendor
-from ...repositories.products import marketplace_search
+from ...repositories.products import marketplace_search, popular_categories
 from ...schemas.product import (
+    CategoryCount,
     MarketplaceProduct,
     ProductCreate,
     ProductPublic,
@@ -37,6 +38,10 @@ def search_products(
     city: str | None = Query(None, max_length=100),
     business_type: str | None = Query(None, max_length=100),
     stock_status: Literal["in_stock", "out_of_stock"] | None = None,
+    kind: Literal["product", "service"] | None = None,
+    category: str | None = Query(None, max_length=100),
+    min_price: Decimal | None = Query(None, ge=0, max_digits=12, decimal_places=2),
+    max_price: Decimal | None = Query(None, ge=0, max_digits=12, decimal_places=2),
     sort: Literal["newest", "price_asc", "price_desc"] = "newest",
     offset: int = Query(0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
@@ -45,9 +50,25 @@ def search_products(
     return [
         _marketplace_row(product, vendor)
         for product, vendor in marketplace_search(
-            db, q, city, business_type, limit, offset, sort, stock_status
+            db,
+            q,
+            city,
+            business_type,
+            limit,
+            offset,
+            sort,
+            stock_status,
+            kind,
+            category,
+            min_price,
+            max_price,
         )
     ]
+
+
+@router.get("/categories", response_model=list[CategoryCount])
+def categories(db: Session = Depends(get_db)):
+    return [CategoryCount(category=name, count=n) for name, n in popular_categories(db)]
 
 
 @router.get("/vendor/mine", response_model=list[ProductPublic])

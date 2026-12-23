@@ -14,6 +14,7 @@ class Product(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     vendor_id: Mapped[int] = mapped_column(ForeignKey("vendors.id"), index=True)
     name: Mapped[str] = mapped_column(String(180), index=True)
+    kind: Mapped[str] = mapped_column(String(16), default="product", server_default="product")
     category: Mapped[str | None] = mapped_column(String(100), index=True, nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     original_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)

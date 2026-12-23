@@ -10,10 +10,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
+from scripts.migrate import prepare_local
+
 from .api.router import api_router
 from .core.config import settings
 from .core.traffic import TrafficLimits
-from .db.base import Base
 from .db.session import engine
 from .services.media import MANAGED
 
@@ -23,7 +24,7 @@ logger = logging.getLogger("uvicorn.error")
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     if settings.environment != "production":
-        Base.metadata.create_all(bind=engine)
+        prepare_local(engine)
     Path(settings.media_root).mkdir(parents=True, exist_ok=True)
     try:
         yield
@@ -33,7 +34,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.2.0",
+    version="0.3.0",
     description="Customer Connect multi-vendor marketplace API",
     lifespan=lifespan,
 )
@@ -48,6 +49,7 @@ app.add_middleware(
         "Authorization",
         "X-Requested-With",
         "Idempotency-Key",
+        "X-Order-Token",
     ],
 )
 
@@ -91,6 +93,16 @@ async def validation_error(request: Request, exc: RequestValidationError):
                 for e in exc.errors()
             ]
         },
+    )
+
+
+@app.exception_handler(Exception)
+async def unexpected_error(request: Request, exc: Exception):
+    # The server log keeps the traceback. Clients get the same shape as other errors.
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Something went wrong on our side. Please try again."},
+        headers={"Cache-Control": "no-store"},
     )
 
 

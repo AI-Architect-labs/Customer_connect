@@ -1,17 +1,18 @@
-from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from ..services.media import public_image_url
-from .fields import WebURL
+from .fields import Timestamp, WebURL
 
 Stock = Literal["in_stock", "out_of_stock"]
+Kind = Literal["product", "service"]
 
 
 class ProductCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    kind: Kind = "product"
     name: str = Field(min_length=2, max_length=180)
     category: str | None = Field(default=None, max_length=100)
     description: str | None = Field(None, max_length=5000)
@@ -37,6 +38,7 @@ class ProductCreate(BaseModel):
 
 class ProductUpdate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    kind: Kind | None = None
     name: str | None = Field(None, min_length=2, max_length=180)
     category: str | None = Field(None, max_length=100)
     description: str | None = Field(None, max_length=5000)
@@ -57,7 +59,7 @@ class ProductUpdate(BaseModel):
     is_active: bool | None = None
 
     @field_validator(
-        "name", "selling_price", "stock_status", "is_active", mode="before"
+        "kind", "name", "selling_price", "stock_status", "is_active", mode="before"
     )
     @classmethod
     def required_when_supplied(cls, value):
@@ -71,6 +73,7 @@ class ProductPublic(BaseModel):
 
     id: int
     vendor_id: int
+    kind: str
     name: str
     category: str | None
     description: str | None
@@ -80,12 +83,17 @@ class ProductPublic(BaseModel):
     offer_price: Decimal | None
     image_url: str | None
     stock_status: str
-    created_at: datetime
+    created_at: Timestamp
 
     @field_validator("image_url", mode="before")
     @classmethod
     def resolve_image(cls, value):
         return public_image_url(value)
+
+
+class CategoryCount(BaseModel):
+    category: str
+    count: int
 
 
 class MarketplaceProduct(ProductPublic):

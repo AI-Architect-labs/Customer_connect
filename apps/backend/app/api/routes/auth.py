@@ -1,3 +1,5 @@
+from time import monotonic
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
@@ -7,20 +9,29 @@ from ...core.config import settings
 from ...core.security import (
     BROWSER_HEADER,
     COOKIE_NAME,
+    account_key,
     create_access_token,
     hash_password,
     verify_password,
 )
+from ...core.traffic import SlidingWindow
 from ...models.auth_session import AuthSession
 from ...models.user import User
 from ...models.vendor import Vendor
 from ...repositories.vendors import slug_exists
-from ...schemas.auth import LoginRequest, TokenResponse, VendorRegistration
+from ...schemas.auth import (
+    LoginRequest,
+    PasswordChange,
+    TokenResponse,
+    VendorRegistration,
+)
 from ...services.slug import unique_slug
 from ..deps import check_browser_write, current_user, get_db
 
 router = APIRouter()
 _DUMMY_PASSWORD_HASH = hash_password("disabled-account")
+# Slows guessing spread over many addresses. Per-address limits are in core/traffic.py.
+_failures = SlidingWindow(10, 900)
 
 
 def issue_session(
@@ -99,12 +110,21 @@ def login(
     response: Response,
     db: Session = Depends(get_db),
 ):
+    key = account_key(payload.email)
+    if _failures.exhausted(key, monotonic()):
+        raise HTTPException(
+            429,
+            "Too many failed sign-ins for this account. Try again in 15 minutes.",
+            headers={"Retry-After": str(_failures.seconds)},
+        )
     user = db.scalar(select(User).where(User.email == payload.email.lower()))
     valid = verify_password(
         payload.password, user.password_hash if user else _DUMMY_PASSWORD_HASH
     )
     if not user or not valid or not user.is_active or user.role != "vendor":
+        _failures.allow(key, monotonic())
         raise HTTPException(401, "Invalid email or password")
+    _failures.forget(key)
     vendor = db.scalar(
         select(Vendor).where(
             Vendor.owner_user_id == user.id, Vendor.is_active.is_(True)
@@ -134,3 +154,23 @@ def logout(
         samesite="lax",
     )
     response.headers["Cache-Control"] = "no-store"
+
+
+@router.post("/password", status_code=204)
+def change_password(
+    payload: PasswordChange,
+    request: Request,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(403, "Current password is incorrect")
+    user.password_hash = hash_password(payload.new_password)
+    # Keep this browser signed in and sign out every other one.
+    db.execute(
+        delete(AuthSession).where(
+            AuthSession.user_id == user.id,
+            AuthSession.token_id != request.state.session_digest,
+        )
+    )
+    db.commit()

@@ -1,11 +1,11 @@
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from .fields import Phone
+from .fields import NewPassword, Phone
 
 
 class VendorRegistration(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
+    password: NewPassword
     business_name: str = Field(min_length=2, max_length=160)
     business_type: str = Field(min_length=2, max_length=100)
     requested_slug: str | None = Field(default=None, max_length=160)
@@ -31,6 +31,11 @@ class VendorRegistration(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: NewPassword
 
 
 class TokenResponse(BaseModel):

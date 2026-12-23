@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from ...models.product import Product
-from ...models.vendor import Vendor
+from ...models import Feedback, Order, Product, Vendor
 from ...schemas.product import ProductPublic
-from ...schemas.vendor import VendorPrivate, VendorPublic, VendorUpdate
+from ...schemas.vendor import VendorPrivate, VendorPublic, VendorSummary, VendorUpdate
+from ...services.lifecycle import FINISHED, STEPS
 from ..deps import current_vendor, get_db
 
 router = APIRouter()
@@ -24,15 +24,17 @@ def brand_board(
     if q:
         stmt = stmt.where(
             or_(
-                Vendor.business_name.ilike(f"%{q}%"),
-                Vendor.business_type.ilike(f"%{q}%"),
-                Vendor.locality.ilike(f"%{q}%"),
+                Vendor.business_name.icontains(q, autoescape=True),
+                Vendor.business_type.icontains(q, autoescape=True),
+                Vendor.locality.icontains(q, autoescape=True),
             )
         )
     if city:
-        stmt = stmt.where(Vendor.city.ilike(f"%{city}%"))
+        stmt = stmt.where(Vendor.city.icontains(city, autoescape=True))
     if business_type:
-        stmt = stmt.where(Vendor.business_type.ilike(f"%{business_type}%"))
+        stmt = stmt.where(
+            Vendor.business_type.icontains(business_type, autoescape=True)
+        )
     stmt = stmt.order_by(Vendor.id.desc()).offset(offset).limit(limit)
     return list(db.scalars(stmt))
 
@@ -54,6 +56,28 @@ def update_me(
     db.commit()
     db.refresh(vendor)
     return vendor
+
+
+@router.get("/me/summary", response_model=VendorSummary)
+def summary(vendor: Vendor = Depends(current_vendor), db: Session = Depends(get_db)):
+    open_rows = db.execute(
+        select(Order.kind, Order.status, func.count())
+        .where(Order.vendor_id == vendor.id, Order.status.not_in(FINISHED))
+        .group_by(Order.kind, Order.status)
+    ).all()
+    count, average = db.execute(
+        select(func.count(), func.avg(Feedback.rating)).where(
+            Feedback.vendor_id == vendor.id, Feedback.shared_with_vendor.is_(True)
+        )
+    ).one()
+    starts = {steps[0] for steps in STEPS.values()}
+    return VendorSummary(
+        waiting=sum(n for _, status, n in open_rows if status in starts),
+        open_orders=sum(n for kind, _, n in open_rows if kind == "product"),
+        open_enquiries=sum(n for kind, _, n in open_rows if kind == "service"),
+        feedback_count=count,
+        average_rating=round(float(average), 1) if average is not None else None,
+    )
 
 
 @router.get("/{slug}", response_model=VendorPublic)

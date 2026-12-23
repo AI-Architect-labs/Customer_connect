@@ -44,3 +44,9 @@ def test_handoff_omits_development_and_private_hosts():
         handoff_image_url("https://images.example.org/sample.jpg")
         == "https://images.example.org/sample.jpg"
     )
+
+
+def test_private_env_files_cannot_change_the_token_algorithm(tmp_path):
+    env = tmp_path / ".env"
+    env.write_text("JWT_ALGORITHM=none\n", encoding="utf-8")
+    assert not hasattr(Settings(_env_file=env), "jwt_algorithm")

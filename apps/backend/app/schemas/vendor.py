@@ -1,8 +1,6 @@
-from datetime import datetime
-
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from .fields import Phone, WebURL
+from .fields import Phone, Timestamp, WebURL
 
 
 class VendorPublic(BaseModel):
@@ -16,7 +14,7 @@ class VendorPublic(BaseModel):
     locality: str | None
     hero_video_url: str | None
     logo_url: str | None
-    created_at: datetime
+    created_at: Timestamp
 
 
 class VendorPrivate(VendorPublic):
@@ -42,3 +40,11 @@ class VendorUpdate(BaseModel):
         if value is None:
             raise ValueError("Field is required")
         return value
+
+
+class VendorSummary(BaseModel):
+    waiting: int
+    open_orders: int
+    open_enquiries: int
+    feedback_count: int
+    average_rating: float | None

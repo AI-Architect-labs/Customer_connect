@@ -35,7 +35,8 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "media_root", str(tmp_path / "media"))
     monkeypatch.setattr(settings, "public_api_origin", "https://shops.example.org")
     try:
-        yield TestClient(app), factory
+        # Rate limits are per address and live as long as the process.
+        yield TestClient(app, client=(f"test-{uuid4()}", 50000)), factory
     finally:
         app.dependency_overrides.pop(get_db)
         engine.dispose()

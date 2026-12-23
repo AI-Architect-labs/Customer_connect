@@ -12,6 +12,7 @@ from ..models.auth_session import AuthSession
 from .config import settings
 
 PBKDF2_ITERATIONS = 600_000
+JWT_ALGORITHM = "HS256"
 COOKIE_NAME = "cc_session"
 BROWSER_HEADER = "CustomerConnect"
 
@@ -43,6 +44,11 @@ def verify_password(plain_password: str, stored_hash: str) -> bool:
         return False
 
 
+def account_key(email: str) -> str:
+    """Identify an account in memory without holding its address."""
+    return hashlib.sha256(email.strip().lower().encode()).hexdigest()
+
+
 def token_digest(identifier: str) -> str:
     return hashlib.sha256(identifier.encode()).hexdigest()
 
@@ -64,7 +70,7 @@ def create_access_token(db: Session, user_id: int) -> str:
     return jwt.encode(
         {"sub": str(user_id), "exp": expires, "iat": now, "jti": identifier},
         settings.jwt_secret,
-        algorithm=settings.jwt_algorithm,
+        algorithm=JWT_ALGORITHM,
     )
 
 
@@ -72,7 +78,7 @@ def decode_access_token(token: str) -> tuple[int, str]:
     claims = jwt.decode(
         token,
         settings.jwt_secret,
-        algorithms=[settings.jwt_algorithm],
+        algorithms=[JWT_ALGORITHM],
         options={"require": ["sub", "exp", "iat", "jti"]},
     )
     return int(claims["sub"]), token_digest(claims["jti"])

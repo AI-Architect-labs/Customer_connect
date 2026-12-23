@@ -13,7 +13,6 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v1"
     database_url: str = "sqlite:///./customer_connect.db"
     jwt_secret: str = Field(default_factory=lambda: token_urlsafe(48), repr=False)
-    jwt_algorithm: Literal["HS256"] = "HS256"
     access_token_expire_minutes: int = Field(default=1440, ge=1, le=10080)
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     default_phone_region: str = "IN"
