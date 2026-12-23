@@ -25,6 +25,7 @@ customer-connect/
   apps/backend/app/api/routes/SPEC.md
   apps/backend/app/api/routes/__init__.py
   apps/backend/app/api/routes/auth.py
+  apps/backend/app/api/routes/feedback.py
   apps/backend/app/api/routes/health.py
   apps/backend/app/api/routes/orders.py
   apps/backend/app/api/routes/products.py
@@ -42,7 +43,9 @@ customer-connect/
   apps/backend/app/models/SPEC.md
   apps/backend/app/models/__init__.py
   apps/backend/app/models/auth_session.py
+  apps/backend/app/models/feedback.py
   apps/backend/app/models/order.py
+  apps/backend/app/models/order_event.py
   apps/backend/app/models/product.py
   apps/backend/app/models/user.py
   apps/backend/app/models/vendor.py
@@ -53,28 +56,36 @@ customer-connect/
   apps/backend/app/schemas/SPEC.md
   apps/backend/app/schemas/__init__.py
   apps/backend/app/schemas/auth.py
+  apps/backend/app/schemas/feedback.py
   apps/backend/app/schemas/fields.py
   apps/backend/app/schemas/order.py
   apps/backend/app/schemas/product.py
   apps/backend/app/schemas/vendor.py
   apps/backend/app/services/SPEC.md
   apps/backend/app/services/__init__.py
+  apps/backend/app/services/lifecycle.py
   apps/backend/app/services/media.py
   apps/backend/app/services/slug.py
+  apps/backend/app/services/tracking.py
   apps/backend/app/services/whatsapp.py
   apps/backend/tests/SPEC.md
   apps/backend/tests/__init__.py
   apps/backend/tests/test_runtime.py
   apps/backend/tests/test_slug.py
+  apps/backend/tests/test_tracking.py
   apps/backend/tests/test_whatsapp.py
   apps/backend/tests/test_workflows.py
   apps/frontend/.env.local.example
   apps/frontend/SPEC.md
   apps/frontend/app/Catalogue.tsx
+  apps/frontend/app/CopyButton.tsx
+  apps/frontend/app/FeedbackForm.tsx
   apps/frontend/app/SPEC.md
   apps/frontend/app/brand-board/SPEC.md
   apps/frontend/app/brand-board/page.tsx
   apps/frontend/app/error.tsx
+  apps/frontend/app/feedback/SPEC.md
+  apps/frontend/app/feedback/page.tsx
   apps/frontend/app/globals.css
   apps/frontend/app/layout.tsx
   apps/frontend/app/loading.tsx
@@ -87,7 +98,13 @@ customer-connect/
   apps/frontend/app/stores/[slug]/OrderButton.tsx
   apps/frontend/app/stores/[slug]/SPEC.md
   apps/frontend/app/stores/[slug]/page.tsx
+  apps/frontend/app/track/SPEC.md
+  apps/frontend/app/track/TrackOrder.tsx
+  apps/frontend/app/track/page.tsx
   apps/frontend/app/vendor/SPEC.md
+  apps/frontend/app/vendor/dashboard/FeedbackPanel.tsx
+  apps/frontend/app/vendor/dashboard/OrdersPanel.tsx
+  apps/frontend/app/vendor/dashboard/PasswordForm.tsx
   apps/frontend/app/vendor/dashboard/ProductForm.tsx
   apps/frontend/app/vendor/dashboard/ProfileForm.tsx
   apps/frontend/app/vendor/dashboard/SPEC.md
@@ -99,6 +116,7 @@ customer-connect/
   apps/frontend/lib/SPEC.md
   apps/frontend/lib/api.ts
   apps/frontend/lib/display.ts
+  apps/frontend/lib/orders.ts
   apps/frontend/lib/types.ts
   apps/frontend/next-env.d.ts
   apps/frontend/next.config.ts
@@ -106,6 +124,7 @@ customer-connect/
   apps/frontend/package.json
   apps/frontend/tsconfig.json
   compose.production.yml
+  conftest.py
   data/SPEC.md
   data/uploads/.gitkeep
   data/uploads/SPEC.md
@@ -128,13 +147,21 @@ customer-connect/
   docs/WHATSAPP.md
   docs/source/CUSTOMER_CONNECT_v0.1.docx
   docs/source/ENGINEERING_BRIEF_2026-12-06.md
+  docs/source/FOUNDER_BRIEF_2026-12-23.md
   docs/source/SPEC.md
   docs/verification/SPEC.md
+  docs/verification/enquiry-form-mobile.png
+  docs/verification/home-mobile.png
   docs/verification/marketplace-mobile.png
   docs/verification/order-mobile.png
   docs/verification/store-mobile.png
+  docs/verification/track-delivered.png
+  docs/verification/track-mobile.png
   docs/verification/vendor-catalogue.png
+  docs/verification/vendor-feedback.png
   docs/verification/vendor-mobile.png
+  docs/verification/vendor-orders-mobile.png
+  docs/verification/vendor-orders.png
   infra/SPEC.md
   infra/docker/Caddyfile
   infra/docker/README.md
@@ -150,11 +177,14 @@ customer-connect/
   requirements.txt
   scripts/SPEC.md
   scripts/check_specs.py
+  scripts/feedback.py
   scripts/import_sqlite.py
   scripts/migrate.py
   scripts/rehearse.py
   scripts/release.py
   scripts/schema_v1.py
+  scripts/schema_v2.py
+  scripts/vendor_password.py
   scripts/vendor_visibility.py
   tests/SPEC.md
   tests/__init__.py

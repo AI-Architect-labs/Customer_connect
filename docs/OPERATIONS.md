@@ -61,7 +61,7 @@ API logs contain route, status and duration. Docker caps each service's logs at 
 
 ## Migrations and imports
 
-`python -m scripts.migrate` reads the root `.env` or process `DATABASE_URL`. Revision 1 can create a new schema or adopt the original four-table schema. The additive upgrade adds session storage, an optional order retry key and indexes. A SQLite write lock or PostgreSQL advisory lock serializes migrations. Schema changes and the version marker commit in one transaction. Unexpected columns/tables, incomplete references, and cross-store order links abort adoption. Future schema changes must add a new revision while retaining the frozen v1 schema. Run migrations before every application startup against existing data.
+`python -m scripts.migrate` reads the root `.env` or process `DATABASE_URL`. Revision 1 can create a new schema or adopt the original four-table schema. Revision 2 adds tracking, service and feedback columns and tables without changing existing values. The additive upgrade adds session storage, an optional order retry key and indexes. A SQLite write lock or PostgreSQL advisory lock serializes migrations. Schema changes and the version marker commit in one transaction. Unexpected columns/tables, incomplete references, and cross-store order links abort adoption. Future schema changes must add a new revision while retaining the frozen earlier schemas. For a local SQLite file the command first saves a copy named `<database>.before-r2-<time>.db` beside it. The API refuses to start on an older schema. Run migrations before every application startup against existing data.
 
 For a legacy SQLite installation, stop all writers. Use Python's SQLite backup API to create a **new offline file** at a protected path and make a separate private copy of its `data/uploads` directory. Keep both together and test on a copy first. Open SQLite source files in read-only mode. Example with fresh paths:
 
@@ -93,7 +93,7 @@ dc run --rm --no-deps -v /private/staging/offline.db:/staging/offline.db:ro api 
 dc run --rm --no-deps -v /private/staging/uploads:/staging/uploads:ro api sh -ec 'test -z "$(ls -A /app/data/uploads)" && cp -R /staging/uploads/. /app/data/uploads/'
 ```
 
-The import copies users, vendors, products and orders in dependency order, preserves numeric IDs, prices and timestamps, checks row counts and ownership, and resets generated ID sequences. Vendor sessions require a fresh login. A non-empty destination is rejected. Compare counts and sampled storefront, image and order records with the offline snapshot before any approved cutover. Record the project name so subsequent backup and deployment operations use its volumes.
+The import accepts snapshots from the original version, revision 1 or revision 2. It copies users, vendors, products, orders, history and feedback in dependency order, preserves numeric IDs, prices and timestamps, checks row counts and ownership, and resets generated ID sequences. Vendor sessions require a fresh login. A non-empty destination is rejected. Compare counts and sampled storefront, image and order records with the offline snapshot before any approved cutover. Record the project name so subsequent backup and deployment operations use its volumes.
 
 ## Backup and recovery
 
@@ -133,6 +133,23 @@ python3 -m scripts.release --env-file /etc/customer-connect/previous.env rollbac
 
 This reuses retained images, runs the selected release's migration compatibility check and restarts the application in readiness order. A destructive schema downgrade requires a separate restoration and an explicit cutover decision. If a release rejects a newer schema, recover into fresh volumes using its pre-deploy snapshot. Inventory writes received since that snapshot and agree how to reconcile them before replacing the active installation. A failed migration or failed service start can leave the API offline. The operator can inspect sanitized logs and use the retained images or recovery process.
 
+**Revision 1 to 2:** a revision 1 release rejects a revision 2 database, so image rollback alone is not enough. Restore the pre-deploy snapshot into fresh volumes with the earlier release. No production installation exists yet, so the first public deployment starts at revision 2.
+
+## Daily operator tasks
+
+Run operator tools inside the released API image:
+
+```sh
+ops() { docker compose --env-file "$CFG" -p customer-connect -f compose.production.yml run --rm --no-deps api python -m "$@"; }
+ops scripts.feedback list --status new
+ops scripts.feedback mark --id 12 --status reviewed
+ops scripts.feedback delete --id 12 --confirm
+ops scripts.vendor_password --id 42 --slug example-store
+ops scripts.vendor_visibility suspend --id 42 --slug example-store
+```
+
+Feedback output and temporary passwords are private. Do not record them in shared logs. Verify a vendor through a known contact before resetting a password.
+
 ## Private rehearsal
 
 From a source checkout with Docker Engine running and project Python test dependencies installed. The Windows rehearsal stages source files in the local temporary directory so Docker can archive checkouts held in OneDrive.
@@ -142,4 +159,4 @@ python -m pytest -q tests/test_migrations.py
 python -m scripts.rehearse
 ```
 
-The rehearsal creates uniquely named disposable projects and loopback-only ports, builds both images, imports synthetic legacy data, confirms ID continuity, requests public routes, backs up and restores database and media, and rejects a second restore into populated storage. It deploys a second release, rolls back, compares the restored image IDs and checks the order records. It removes its disposable stacks, release images and volumes afterward. A Linux runner runs the same command in CI. Public DNS, certificate issuance, hardware capacity, monitoring delivery and off-host backup replication require verification on the chosen host.
+The rehearsal creates uniquely named disposable projects and loopback-only ports, builds both images, imports synthetic legacy data, confirms ID continuity, requests public routes, upgrades a revision 1 PostgreSQL database, sends eight simultaneous copies of one order, races a cancellation against a confirmation, follows an order to delivery, resets a vendor password, confirms that tokens and phone numbers stay out of logs, backs up and restores database and media, and rejects a second restore into populated storage. It deploys a second release, rolls back, compares the restored image IDs and checks the order records. It removes its disposable stacks, release images and volumes afterward. A Linux runner runs the same command in CI. Public DNS, certificate issuance, hardware capacity, monitoring delivery and off-host backup replication require verification on the chosen host.

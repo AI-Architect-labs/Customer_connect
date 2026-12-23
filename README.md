@@ -1,10 +1,10 @@
 # Customer Connect
 
-Customer Connect gives independent businesses a storefront and a searchable catalogue. Customers discover vendors on the Brand Board, compare products and initiate guest orders. Each vendor remains the supplier and arranges delivery and payment with the customer through WhatsApp.
+Customer Connect gives independent businesses a storefront and a searchable catalogue. Customers discover vendors on the Brand Board, compare products and initiate guest orders or service enquiries. A private link shows each order's progress. Each vendor remains the supplier and arranges delivery and payment with the customer through WhatsApp.
 
 ## Run locally
 
-Use Python 3.11 or 3.12, Node.js 22 and npm. Run these commands from the repository root in PowerShell. Start with a fresh database. For an existing installation, follow the backup and migration procedure in the operations guide first.
+Use Python 3.11 or 3.12, Node.js 22 and npm. Run these commands from the repository root in PowerShell. Start with a fresh database. For an existing installation, stop the API and run `python -m scripts.migrate`, which saves a copy of a local database before upgrading it.
 
 ```powershell
 python -m venv .venv
@@ -28,7 +28,8 @@ Open [the local marketplace](http://localhost:3000). Defaults create a local SQL
 1. Open **Open a storefront**, register a test business and add a product with a photo in the vendor workspace.
 2. In a private window, open the Brand Board, visit the store and open its product.
 3. Choose **Order on WhatsApp** and create the order. Inspect the reference. The customer reviews and sends the prepared message inside WhatsApp.
-4. In the vendor workspace, open **Orders** and update the order status. Use **Business profile** to maintain contact details and the store demonstration video.
+4. Choose **Track progress** to open the private tracking page.
+5. In the vendor workspace, open **Orders**, confirm the order and add a note. Refresh the tracking page to see it. Use **Business profile** to maintain contact details and the store demonstration video.
 
 ## Run the checks
 

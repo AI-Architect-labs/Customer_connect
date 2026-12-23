@@ -18,4 +18,17 @@ Commit `096b9d4` records the original source snapshot. The original local folder
 | Verification | Added API, isolation, production settings, migration, moderation, browser and recovery checks. Fixed a backup resume failure caught by the Compose rehearsal. Patched the frontend framework after an advisory audit and rebuilt the application. |
 | Handover | Updated original KT and architecture, folder specs, dependency map and product assumptions. Added decisions, traceability, operations, security, browser evidence and a release checkpoint. |
 
+## First release 0.3.0 · December 2026
+
+| Area | Change |
+|---|---|
+| Order tracking | Added private tracking links, a timestamped timeline, notes, customer cancellation, saved orders and replacement links. |
+| Services | Added service listings and enquiries with their own steps, starting prices and preferred dates. |
+| Feedback | Added private platform, vendor and order feedback, optional sharing with the vendor and an operator review tool. |
+| Discovery | Added category links, type, category and price filters, Brand Board category search, page titles and link previews. |
+| Vendor workspace | Added totals, open and finished views, one-tap next steps, customer chat, store link copying, shared feedback and password change. |
+| Security | Added a Content Security Policy and HSTS, fixed the token algorithm in code, blocked common passwords, ended sessions on password change and extended rate limits. |
+| Data | Added additive schema revision 2, automatic local copies before upgrades and imports from all earlier versions. |
+| Verification | Isolated tests from private settings. Added accessibility checks and extended the browser and deployment rehearsals. |
+
 Use `git diff 096b9d4..HEAD` for the file-level release history and `git status --short` for later uncommitted work. See [release evidence](PROJECT_STATUS.md) for tested environments and outstanding launch gates.

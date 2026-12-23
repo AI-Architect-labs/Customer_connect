@@ -5,3 +5,5 @@ The API and standalone web Dockerfiles build non-root Linux images. `runtime.loc
 
 ## Knowledge-transfer rule
 Update this file whenever this folder gains or loses a responsibility, a key dependency, or an important operational assumption.
+
+Caddy sends HSTS and basic headers. Next.js sends the Content Security Policy for pages.

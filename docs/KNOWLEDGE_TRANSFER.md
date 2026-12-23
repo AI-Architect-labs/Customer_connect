@@ -30,3 +30,11 @@ If the implementation no longer matches a spec, update both in the same change.
 Start with the [release checkpoint](PROJECT_STATUS.md). The [requirements matrix](TRACEABILITY.md) maps workflows to implementation and tests. The [decision record](DECISIONS.md) explains session, hosting, moderation and WhatsApp choices. The prior product requirement and engineering brief are preserved under `docs/source`. Review Git changes against the recovered baseline before touching user work.
 
 Run the Python suite and the folder-spec check from the root. Build the frontend before running the separate browser suite in `tests`. The browser fixture owns its temporary services, database and uploads. The [operations guide](OPERATIONS.md) describes the distinct PostgreSQL import, rollback and restore rehearsal. See [security](SECURITY.md) for operator access and [WhatsApp](WHATSAPP.md) for sender and image behavior.
+
+## First-release additions
+
+- Order rules are in `apps/backend/app/services/lifecycle.py`. Change statuses there, then update the button names in `OrdersPanel.tsx`.
+- Tracking access is in `services/tracking.py`. Read the tracking section of [security](SECURITY.md) before changing it.
+- Schema revisions are frozen in `scripts/schema_v1.py` and `schema_v2.py`. Add `schema_v3.py` for the next change.
+- `conftest.py` forces a test configuration, so tests never read `.env` or a real database.
+- The GitHub repository previously held AgriConnect, a separate Next.js and Firebase application. Its history remains in Git.

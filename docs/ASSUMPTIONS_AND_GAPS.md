@@ -40,3 +40,15 @@ Each product supports one current photo, served from local disk during developme
 
 ### 8. Operational limits
 Local operator suspension supports the initial moderation need. Business verification, identity recovery, dispute adjudication and retention timeframes need an owner-defined process. The initial rate limiter is per process. Run a single API worker and monitor capacity before horizontal scaling. Uploaded image revisions remain on disk to preserve previously shared links. Establish a media retention process before storage needs exceed the host budget.
+
+### 9. Tracking and notifications
+Order progress depends on the vendor updating it. Nothing is sent automatically, so customers must open their link. Automatic WhatsApp or SMS updates cost money and need founder approval.
+
+### 10. Services
+A listing is either a product or a service. A preferred date is a request, not a reserved slot. Prices are starting prices.
+
+### 11. Feedback
+Sharing order feedback with the vendor is ticked by default in the form and labelled clearly. The founder should confirm this default, a retention period and who reviews feedback.
+
+### 12. Account recovery
+There is no email service, so operators reset passwords after verifying the vendor. Publish a support contact before launch: the sign-in page tells vendors to contact the Customer Connect team.

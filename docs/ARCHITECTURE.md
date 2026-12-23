@@ -24,9 +24,63 @@ erDiagram
     VENDORS ||--o{ PRODUCTS : lists
     VENDORS ||--o{ ORDERS : receives
     PRODUCTS ||--o{ ORDERS : requested_in
+    ORDERS ||--o{ ORDER_EVENTS : records
+    ORDERS ||--o{ FEEDBACK : receives
+    VENDORS ||--o{ FEEDBACK : concerns
 ```
 
 Registration creates one vendor and owner in a transaction. Email and storefront slug are unique. An order belongs to one product and vendor, retains unit price and total, and can carry a unique request-key digest for safe retries. Catalogue retirement preserves order references. Availability is an in-stock flag. Owner, visibility and ID indexes support catalogue and inbox pagination. Measure substring search with the actual catalogue before adding a search engine.
+
+### Tables added or extended in schema revision 2
+
+| Table | Columns | Purpose |
+|---|---|---|
+| `products` | `kind` | Product or service |
+| `orders` | `kind`, `product_name`, `preferred_date`, `tracking_digest` | Snapshots of what was ordered, and the SHA-256 digest of the tracking token |
+| `order_events` | `order_id`, `status`, `actor`, `note`, `created_at` | Append-only history |
+| `feedback` | `audience`, `vendor_id`, `order_id`, ratings, text, `shared_with_vendor`, `status`, `request_key` | Private feedback and its review state |
+
+## Order tracking
+
+```mermaid
+sequenceDiagram
+    participant C as Customer browser
+    participant A as FastAPI
+    participant V as Vendor browser
+    C->>A: POST /orders with a secret retry key
+    A-->>C: Reference, WhatsApp draft, tracking token
+    Note over C: Link is /track#token, saved on this device
+    C->>A: GET /orders/track with X-Order-Token
+    A-->>C: Timeline without contact details
+    V->>A: PATCH /orders/{id}/status with session
+    A->>A: Lock order, check step, append event
+    C->>A: GET /orders/track
+    A-->>C: Updated timeline
+```
+
+```mermaid
+stateDiagram-v2
+    state Product {
+        [*] --> initiated
+        initiated --> confirmed
+        confirmed --> preparing
+        preparing --> packed
+        packed --> out_for_delivery
+        out_for_delivery --> delivered
+        delivered --> [*]
+    }
+    state Service {
+        [*] --> requested
+        requested --> accepted
+        requested --> declined
+        accepted --> scheduled
+        scheduled --> in_progress
+        in_progress --> completed
+        completed --> [*]
+    }
+```
+
+Any open state can also move to `cancelled`. Rules live in `services/lifecycle.py`.
 
 ## Components
 
