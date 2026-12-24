@@ -22,7 +22,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
   const narrowed = Boolean(q || city || category || refined);
   const browsing = !narrowed && page === 1;
   return <div className="shell page">
-    {browsing && <section className="marketHero"><div className="heroCopy"><h1>Your local<br/><em>marketplace.</em></h1>
+    {browsing && <section className="marketHero"><div className="heroCopy"><div className="heroTitle"><h1>Your local<br/><em>marketplace.</em></h1></div>
       <p>Discover independent shops and order directly from the people behind them.</p></div>
       <div className="storeArt" aria-hidden="true"><div className="artSun"/><div className="artShop"><div className="artAwning"/><div className="shopWindow"/><div className="shopDoor"/></div><div className="artGround"/></div>
     </section>}

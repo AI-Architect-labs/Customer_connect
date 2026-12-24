@@ -75,8 +75,24 @@ test("seller and guest complete orders, enquiries, tracking and feedback", { tim
   await seller.getByText("Product published.").waitFor();
   await button(seller, "Edit " + item).click();
   await seller.getByLabel("Description").fill("Handwoven cotton with an indigo stripe.");
+  // A 20-megapixel phone photo exceeds both API limits until the form shrinks it.
+  const photo = Buffer.from(await seller.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 5200; canvas.height = 3900;
+    const ctx = canvas.getContext("2d");
+    const pixels = ctx.createImageData(5200, 3900);
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      pixels.data[i] = 40 + Math.random() * 90; pixels.data[i+1] = 70 + Math.random() * 90;
+      pixels.data[i+2] = 120 + Math.random() * 90; pixels.data[i+3] = 255;
+    }
+    ctx.putImageData(pixels, 0, 0);
+    return canvas.toDataURL("image/jpeg", .85).split(",")[1];
+  }), "base64");
+  assert.ok(photo.length > 5 * 1024 * 1024);
+  await seller.getByLabel(/^Product image/).setInputFiles({ name:"phone.jpg", mimeType:"image/jpeg", buffer:photo });
   await button(seller, "Save product").click();
   await seller.getByText("Product updated.").waitFor();
+  assert.deepEqual(await seller.locator("img.thumb").evaluate(async img => { await img.decode(); return [img.naturalWidth, img.naturalHeight]; }), [1920, 1440]);
   await verifyLayout(seller, "vendor-catalogue");
   await seller.setViewportSize({width:360,height:800});
   await verifyLayout(seller, "vendor-mobile");
@@ -91,6 +107,14 @@ test("seller and guest complete orders, enquiries, tracking and feedback", { tim
   await customer.goto(origin);
   await customer.getByRole("heading",{name:"How ordering works"}).waitFor();
   await verifyLayout(customer, "home-mobile");
+  for (const width of [320, 375, 540, 541, 750, 751, 800, 1024, 1280, 1536, 1920]) {
+    await customer.setViewportSize({width,height:844});
+    const [lines, gap] = await customer.locator(".heroCopy em").evaluate(em => [em.getClientRects().length,
+      em.closest(".heroTitle").getBoundingClientRect().right - em.getBoundingClientRect().right]);
+    assert.equal(lines, 1, "headline word breaks at " + width);
+    assert.ok(gap >= 0, "headline overflows at " + width);
+  }
+  await customer.setViewportSize({width:390,height:844});
   await customer.getByRole("navigation",{name:"Categories"}).getByRole("link",{name:"Home textiles"}).click();
   await customer.getByRole("heading",{name:"Home textiles", level:2}).waitFor();
   await customer.getByText("Price, type and sorting").click();

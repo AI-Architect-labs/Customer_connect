@@ -59,7 +59,12 @@ export async function startFixture(t) {
       res.writeHead(incoming.statusCode, incoming.headers);
       incoming.pipe(res);
     });
-    upstream.on("error", () => { res.writeHead(502); res.end(); });
+    upstream.on("error", () => {
+      // Browsers cancel prefetches mid-response, so headers may already be sent.
+      if (res.headersSent) return res.destroy();
+      res.writeHead(502);
+      res.end();
+    });
     req.pipe(upstream);
   });
   const origin = "http://" + host + ":" + await listen(gateway);

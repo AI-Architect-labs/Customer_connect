@@ -48,7 +48,9 @@ textarea { resize:vertical; min-height:85px; }
 .skip:focus { z-index:2; width:auto; height:auto; clip-path:none; left:1rem; top:.25rem; padding:.6rem; background:white; }
 .marketHero { display:grid; grid-template-columns:1.15fr 1fr; border-radius:16px; background:#164936; color:#fffaea; overflow:hidden; isolation:isolate; }
 .heroCopy { padding:clamp(28px,5vw,68px); align-self:center; }
-.heroCopy h1 { font-size:clamp(3.4rem,7.7vw,6.4rem); line-height:.93; }
+/* Size the headline from its own column, so its longest word always fits on one line. */
+.heroTitle { container-type:inline-size; }
+.heroCopy h1 { font-size:clamp(2.4rem,17.5cqi,6.4rem); line-height:.93; overflow-wrap:normal; }
 .heroCopy em { color:#fad390; font-weight:400; }
 .heroCopy p { margin:1.25rem 0 0; font-size:clamp(1rem,1.7vw,1.18rem); color:#f2f1dd; max-width:37ch; }
 .storeArt { position:relative; overflow:hidden; background:#e6ad69; min-height:250px; }
@@ -151,7 +153,6 @@ footer { border-top:1px solid var(--line); background:var(--paper); }
   .page { padding-block:20px 52px; }
   .marketHero { grid-template-columns:1fr; }
   .heroCopy { padding:26px 22px; }
-  .heroCopy h1 { font-size:clamp(3.2rem,12vw,4.4rem); }
   .storeArt { min-height:115px; }
   .artShop { inset:22% 25% 12%; }
   .artGround { height:12%; }

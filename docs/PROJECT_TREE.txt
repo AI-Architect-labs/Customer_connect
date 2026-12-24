@@ -118,6 +118,7 @@ customer-connect/
   apps/frontend/lib/api.ts
   apps/frontend/lib/display.ts
   apps/frontend/lib/orders.ts
+  apps/frontend/lib/photo.ts
   apps/frontend/lib/types.ts
   apps/frontend/next-env.d.ts
   apps/frontend/next.config.ts

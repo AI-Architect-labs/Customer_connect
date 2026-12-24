@@ -29,6 +29,7 @@ Commit `096b9d4` records the original source snapshot. The original local folder
 | Vendor workspace | Added totals, open and finished views, one-tap next steps, customer chat, store link copying, shared feedback and password change. |
 | Security | Added a Content Security Policy and HSTS, fixed the token algorithm in code, blocked common passwords, ended sessions on password change and extended rate limits. |
 | Data | Added additive schema revision 2, automatic local copies before upgrades and imports from all earlier versions. |
+| Live-site fixes | The home headline is sized from its own column so words never split. The product form shrinks photos to 1920 px in the browser, so large phone photos upload. |
 | Trial hosting | Added a single-container trial for Render and Neon, optional photo storage in the database (schema revision 3) and a trusted visitor-address header for rate limits. |
 | Verification | Isolated tests from private settings. Added accessibility checks and extended the browser and deployment rehearsals. |
 

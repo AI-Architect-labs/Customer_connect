@@ -1,6 +1,7 @@
 "use client";
 import { FormEvent, useState } from "react";
 import { api, errorText } from "@/lib/api";
+import { preparePhoto } from "@/lib/photo";
 import type { Product } from "@/lib/types";
 
 type Props = { product?: Product; onSaved: (message: string) => void; onCancel: () => void };
@@ -14,16 +15,16 @@ export default function ProductForm({ product, onSaved, onCancel }: Props) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const file = form.get("image_file");
-    if(file instanceof File && file.size > 5*1024*1024) { setError("Choose an image of 5 MB or less."); return; }
     if(form.get("offer_price") && Number(form.get("offer_price")) > Number(form.get("selling_price"))) { setError("Offer price must be at or below the selling price."); return; }
     setBusy(true); setError("");
     let stored = false;
     try {
+      const photo = file instanceof File && file.size > 0 ? await preparePhoto(file) : null;
       const payload = Object.fromEntries(Array.from(form.entries()).filter(([key]) => key !== "image_file").map(([key,value]) => [key,value || null]));
       const persisted = await api<Product>(savedId ? "/products/" + savedId : "/products", { method: savedId ? "PATCH" : "POST", body: JSON.stringify(payload) });
       setSavedId(persisted.id); stored = true;
-      if(file instanceof File && file.size > 0) {
-        const image = new FormData(); image.set("image",file);
+      if(photo) {
+        const image = new FormData(); image.set("image",photo);
         await api("/products/" + persisted.id + "/image", {method:"POST", body:image});
       }
       onSaved(product ? "Product updated." : "Product published.");
@@ -40,7 +41,7 @@ export default function ProductForm({ product, onSaved, onCancel }: Props) {
     <label>Original price (₹)<input name="original_price" type="number" min="0" step="0.01" defaultValue={product?.original_price ?? ""}/></label>
     <label>Market price (₹)<input name="market_price" type="number" min="0" step="0.01" defaultValue={product?.market_price ?? ""}/></label>
     <label>Availability<select name="stock_status" defaultValue={product?.stock_status ?? "in_stock"}><option value="in_stock">{service ? "Taking enquiries" : "In stock"}</option><option value="out_of_stock">{service ? "Not taking enquiries" : "Out of stock"}</option></select></label>
-    <label>Product image (JPEG, PNG or WebP · 5 MB max)<input name="image_file" type="file" accept="image/jpeg,image/png,image/webp"/></label>
+    <label>Product image (JPEG, PNG or WebP)<input name="image_file" type="file" accept="image/jpeg,image/png,image/webp"/><small>Large photos are resized for you.</small></label>
     <label className="wide">Image URL (optional)<input name="image_url" defaultValue={product?.image_url ?? ""} maxLength={500} placeholder="https://…"/></label>
     <label className="wide">Description<textarea name="description" defaultValue={product?.description ?? ""} maxLength={2000}/></label>
     {error && <p className="wide error" role="alert">{error}</p>}<div className="actions wide"><button disabled={busy}>{busy ? "Saving…" : product ? "Save product" : "Publish product"}</button><button className="secondary" type="button" onClick={onCancel} disabled={busy}>Close</button></div></form>;
