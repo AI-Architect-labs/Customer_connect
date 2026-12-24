@@ -16,10 +16,10 @@ Render's own free PostgreSQL expires 30 days after creation, so it does not leav
 ## Set up
 
 1. Create a Neon project in the Singapore region. Copy its connection string.
-2. Open [the Render setup page](https://render.com/deploy?repo=https://github.com/AI-Architect-labs/Customer_connect) and sign in.
+2. Sign in to [Render](https://dashboard.render.com/), choose **New > Blueprint**, connect GitHub and pick this repository from the list. Do not paste the repository's public address or use a deploy link: Render never deploys updates automatically for those.
 3. Paste the connection string into `DATABASE_URL` and apply. Render generates the signing key.
 
-`main` deploys automatically after GitHub checks pass. Never commit or share the connection string: it gives full access to customer data.
+`main` deploys automatically after GitHub checks pass, provided the Render service is connected through a GitHub account. Otherwise use **Manual Deploy > Deploy latest commit**. Never commit or share the connection string: it gives full access to customer data.
 
 ## Look after it
 
