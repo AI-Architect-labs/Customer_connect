@@ -24,6 +24,12 @@ Not verified: physical phones, Safari and Firefox, screen readers, sustained loa
 
 The trial container was run locally with 512 MB and 0.1 CPU, against PostgreSQL 16. It used 158 MB. Registration, a 12-megapixel photo, an order and tracking worked, and all survived a restart. Waking took 84 to 87 seconds and the photo took 19 seconds. Python tests now total 36 passed. See [the trial guide](FREE_TRIAL.md).
 
+### Shop addresses, 31 December 2026
+
+40 Python tests, Ruff, folder specs, the production build and the browser journey passed. In Chrome, a made-up shop was opened at its own subdomain, searched, ordered from, tracked and cancelled, with axe checks. The standalone web server also answered correctly for `customer-connect.in`, `www`, a shop, an unknown shop and the `onrender.com` host name. Sign-in worked on both main addresses and was refused on a shop address.
+
+Not verified: real DNS, certificates and Render's wildcard routing. Docker Desktop did not start on the owner's laptop, so the trial image was built only by GitHub Actions. The domain is not connected yet.
+
 ### Before a public launch
 
 1. Choose and approve a Linux host and a domain, then point DNS at the host.
