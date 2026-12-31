@@ -26,7 +26,25 @@ test("seller and guest complete orders, enquiries, tracking and feedback", { tim
     page.on("console", entry => { if (/Content Security Policy|hydrat/i.test(entry.text())) errors.push(entry.text()); });
     return page;
   }
+  // Words must stay whole, including hyphenated ones such as "T-Shirt".
+  async function verifyWords(page, name) {
+    const split = await page.evaluate(() => {
+      const found = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (node.parentElement.closest("script, style, .srOnly, .facts, textarea")) continue;
+        for (const word of node.data.matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, word.index); range.setEnd(node, word.index + word[0].length);
+          if (new Set([...range.getClientRects()].filter(box => box.width).map(box => Math.round(box.top))).size > 1) found.push(word[0]);
+        }
+      }
+      return found;
+    });
+    assert.deepEqual(split, [], name + " splits words");
+  }
   async function verifyLayout(page, name) {
+    await verifyWords(page, name);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + " horizontal overflow");
     // Evaluate through the test protocol: the page's own policy blocks foreign scripts.
     await page.evaluate(source => { if (!window.axe) (0, eval)(source); }, await readFile(axe, "utf8"));
@@ -285,16 +303,16 @@ test("seller and guest complete orders, enquiries, tracking and feedback", { tim
   assert.equal(await seller.getByRole("link",{name:/View storefront/}).getAttribute("href"), shopOrigin);
   assert.equal(new URL(secondLink).origin, shopOrigin);
   const rival = await (await fetch(origin + "/api/v1/auth/register/vendor", { method:"POST", headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({ email:"rival@example.com", password:randomBytes(18).toString("hex"), business_name:"Rival Weaves", business_type:"Textiles", whatsapp_number:"+12025550124" }) })).json();
+    body:JSON.stringify({ email:"rival@example.com", password:randomBytes(18).toString("hex"), business_name:"Sri Venkateshwara Agro-Fertilizers & Refrigeration", business_type:"Textiles", whatsapp_number:"+12025550124" }) })).json();
   const rivalItem = await (await fetch(origin + "/api/v1/products", { method:"POST", headers:{"Content-Type":"application/json", Authorization:"Bearer " + rival.access_token},
-    body:JSON.stringify({ name:"Rival rug", selling_price:"100" }) })).json();
+    body:JSON.stringify({ name:"Men's Casual Cotton T-Shirt", selling_price:"100" }) })).json();
   const shopper = await pageFor(390, 844);
   await shopper.goto(shopOrigin);
   await shopper.getByRole("heading",{name:shop, level:1}).waitFor();
   assert.equal(await shopper.title(), shop);
   assert.equal(await shopper.locator("header .brand").innerText(), shop);
   assert.deepEqual(await shopper.locator("a").evaluateAll((links, own) => links.map(a => new URL(a.href)).filter(url => url.origin !== own).map(url => url.href), shopOrigin), [main + "/"]);
-  assert.equal(await shopper.getByText("Rival rug").count(), 0);
+  assert.equal(await shopper.getByText("Casual Cotton").count(), 0);
   await verifyLayout(shopper, "shop-address-mobile");
   await shopper.getByLabel("Search this store").fill("indigo");
   await button(shopper,"Search catalogue").click();
@@ -327,6 +345,19 @@ test("seller and guest complete orders, enquiries, tracking and feedback", { tim
     await shopper.goto(from);
     await shopper.waitForURL(to);
   }
+  for (const address of ["/", "/brand-board", "/products/" + rivalItem.id, "/stores/" + rival.vendor_slug]) {
+    await shopper.goto(main + address);
+    for (const width of [320, 360, 390, 430, 540, 600, 768, 960, 1097, 1280, 1536, 1920]) {
+      await shopper.setViewportSize({width,height:900});
+      await verifyWords(shopper, address + " at " + width);
+      assert.ok(await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth), address + " overflows at " + width);
+    }
+    if (process.env.CC_SCREENSHOTS) for (const width of [390, 1920]) {
+      await shopper.setViewportSize({width,height:900});
+      await shopper.screenshot({ path:path.join(process.env.CC_SCREENSHOTS, "words" + address.replaceAll("/","_") + width + ".png"), fullPage:true });
+    }
+  }
+  await shopper.setViewportSize({width:390,height:844});
   await shopper.goto("http://no-such-shop." + domain);
   await shopper.getByRole("heading",{name:"Page unavailable"}).waitFor();
   for (const site of [origin, main]) {

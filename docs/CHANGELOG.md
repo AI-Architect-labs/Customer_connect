@@ -31,6 +31,7 @@ Commit `096b9d4` records the original source snapshot. The original local folder
 | Data | Added additive schema revision 2, automatic local copies before upgrades and imports from all earlier versions. |
 | Live-site fixes | The home headline is sized from its own column so words never split. The product form shrinks photos to 1920 px in the browser, so large phone photos upload. |
 | Trial hosting | Added a single-container trial for Render and Neon, optional photo storage in the database (schema revision 3) and a trusted visitor-address header for rate limits. |
+| Names and cards | Product and shop names no longer break at a hyphen or get squeezed. Phones show products two to a row. A missing location is left out, and vendors without a city are asked to add one. |
 | Shop addresses | With `SHOP_DOMAIN` set, each shop opens at its own subdomain under its own name. Existing links are unchanged. |
 | Verification | Isolated tests from private settings. Added accessibility checks and extended the browser and deployment rehearsals. |
 

@@ -35,7 +35,7 @@ async function start(t, bin, args, cwd, env, probe) {
     child.kill();
     await done;
   });
-  for (let attempt = 0; attempt < 120; attempt++) {
+  for (let attempt = 0; attempt < 480; attempt++) {
     if (error) throw error;
     if (child.exitCode !== null) throw new Error(path.basename(bin) + " exited " + child.exitCode + " before " + probe + "\n" + diagnostics);
     const response = await fetch(probe, { signal: AbortSignal.timeout(2500) }).catch(() => null);

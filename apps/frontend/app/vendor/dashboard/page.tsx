@@ -7,6 +7,7 @@ import { ApiError, api, errorText, PAGE_SIZE, listParams } from "@/lib/api";
 import { mediaUrl, money } from "@/lib/display";
 import type { Order, Product, SharedFeedback, VendorProfile, VendorSummary } from "@/lib/types";
 import CopyButton from "../../CopyButton";
+import Name from "../../Name";
 import { FeedbackList, PlatformFeedback } from "./FeedbackPanel";
 import OrderCard from "./OrdersPanel";
 import PasswordForm from "./PasswordForm";
@@ -101,11 +102,12 @@ export default function Dashboard() {
   const storeUrl = vendor ? vendor.shop_url ?? location.origin + "/stores/" + vendor.slug : "";
   return <div className="shell page">
     {vendor && <>
-      <div className="dashboardHead"><div><span className="kicker">Vendor workspace</span><h1>{vendor.business_name}</h1><div className="actions"><a href={storeUrl}>View storefront →</a><CopyButton text={storeUrl} label="Copy store link" /></div></div>
+      <div className="dashboardHead"><div><span className="kicker">Vendor workspace</span><h1><Name>{vendor.business_name}</Name></h1><div className="actions"><a href={storeUrl}>View storefront →</a><CopyButton text={storeUrl} label="Copy store link" /></div></div>
         <button className="secondary" onClick={logout} disabled={busy}>Log out</button></div>
       {summary && <ul className="stats"><li><strong>{summary.waiting}</strong>Waiting for you</li><li><strong>{summary.open_orders}</strong>Open orders</li><li><strong>{summary.open_enquiries}</strong>Open enquiries</li><li><strong>{summary.average_rating ?? "–"}</strong>Average rating</li></ul>}
       <nav className="tabBar" aria-label="Store management">{TABS.map(value => <button key={value} aria-pressed={tab === value} onClick={() => selectTab(value)}>{value}</button>)}</nav>
     </>}
+    {vendor && !vendor.city && tab !== "Business profile" && <div className="notice nudge"><span>Add your city so nearby customers can find your shop.</span><button className="secondary" onClick={() => selectTab("Business profile")}>Add city</button></div>}
     {error && <div className="notice error" role="alert">{error} <button className="secondary" onClick={() => setRevision(value => value + 1)}>Retry</button></div>}
     {message && <p className="notice" role="status">{message}</p>}
     {!vendor && !error && <p role="status">Opening your workspace…</p>}
@@ -120,7 +122,7 @@ export default function Dashboard() {
       {!rows.length && <div className="empty"><h3>{EMPTY[tab][0]}</h3><p>{EMPTY[tab][1]}</p></div>}
       {tab === "Catalogue" && products.slice(0, PAGE_SIZE).map(item => <article key={item.id} className="manageRow">
         {mediaUrl(item.image_url) && <img className="thumb" src={mediaUrl(item.image_url)} alt="" loading="lazy" referrerPolicy="no-referrer" />}
-        <div className="rowTitle"><h3>{item.name}</h3><small>{[item.kind === "service" ? "Service" : null, item.category, item.stock_status === "in_stock" ? "Available" : "Unavailable"].filter(Boolean).join(" · ")}</small></div>
+        <div className="rowTitle"><h3><Name>{item.name}</Name></h3><small>{[item.kind === "service" ? "Service" : null, item.category, item.stock_status === "in_stock" ? "Available" : "Unavailable"].filter(Boolean).join(" · ")}</small></div>
         <strong>{item.kind === "service" && "From "}{money(item.offer_price ?? item.selling_price)}</strong>
         {retiring !== item.id
           ? <div className="actions"><button className="secondary" onClick={() => { setEditing(item); setMessage(""); window.scrollTo({ top: 0, behavior: "instant" }); }}>Edit <span className="srOnly">{item.name}</span></button><button className="danger" onClick={() => setRetiring(item.id)}>Retire <span className="srOnly">{item.name}</span></button></div>

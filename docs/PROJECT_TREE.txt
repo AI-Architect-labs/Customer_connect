@@ -81,6 +81,7 @@ customer-connect/
   apps/frontend/app/Catalogue.tsx
   apps/frontend/app/CopyButton.tsx
   apps/frontend/app/FeedbackForm.tsx
+  apps/frontend/app/Name.tsx
   apps/frontend/app/SPEC.md
   apps/frontend/app/brand-board/SPEC.md
   apps/frontend/app/brand-board/page.tsx

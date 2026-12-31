@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { currentShop, mainOrigin } from "@/lib/shop";
+import Name from "./Name";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,7 +16,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const shop = await currentShop();
   if (shop) return <html lang="en"><body>
     <a className="skip" href="#main">Skip to content</a>
-    <header><div className="shell mast"><Link href="/" className="brand">{shop.name}</Link>
+    <header><div className="shell mast"><Link href="/" className="brand"><span><Name>{shop.name}</Name></span></Link>
       <nav aria-label="Main navigation"><Link href="/">Products</Link><Link href="/track">Track order</Link></nav>
     </div></header>
     <main id="main">{children}</main>

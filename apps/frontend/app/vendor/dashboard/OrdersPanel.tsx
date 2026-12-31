@@ -5,6 +5,7 @@ import { api, errorText } from "@/lib/api";
 import { money, when, whatsappUrl } from "@/lib/display";
 import { trackingPath } from "@/lib/orders";
 import type { Order } from "@/lib/types";
+import Name from "../../Name";
 import CopyButton from "../../CopyButton";
 
 const ACTIONS: Record<string, string> = {
@@ -58,7 +59,7 @@ export default function OrderCard({ order, site, onChange, onFailure }: Props) {
   }
 
   return <article className="orderCard" aria-labelledby={"order-" + order.id}>
-    <div className="orderTop"><div className="rowTitle"><h3 id={"order-" + order.id}>{reference} · {order.product_name || "Product #" + order.product_id}</h3>
+    <div className="orderTop"><div className="rowTitle"><h3 id={"order-" + order.id}>{reference} · <Name>{order.product_name || "Product #" + order.product_id}</Name></h3>
       <small>{service ? "Service enquiry" : "Quantity " + order.quantity} · {when(order.created_at)}</small></div>
       <span className={"badge " + order.status}>{order.status_label}</span><strong>{service && "From "}{money(order.total_price)}</strong></div>
     <dl className="facts">

@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api, errorText } from "@/lib/api";
 import { money, when, whatsappUrl } from "@/lib/display";
 import { forgetOrder, readToken, savedOrders, saveOrder, trackingPath, type SavedOrder } from "@/lib/orders";
+import Name from "../Name";
 import type { Tracking } from "@/lib/types";
 import CopyButton from "../CopyButton";
 import FeedbackForm from "../FeedbackForm";
@@ -108,7 +109,7 @@ function OrderProgress({ token }: { token: string }) {
     <a className="backLink" href="/track" onClick={event => { event.preventDefault(); location.hash = ""; }}>← All my orders</a>
     <div className="pageHead"><span className="kicker">{service ? "Service enquiry" : "Order"} {order.reference}</span>
       <h1>{order.status_label}</h1>
-      <p>{order.product_name} from {order.vendor_slug ? <a href={"/stores/" + order.vendor_slug}>{order.vendor_name}</a> : order.vendor_name}</p></div>
+      <p><Name>{order.product_name ?? "Order"}</Name> from {order.vendor_slug ? <a href={"/stores/" + order.vendor_slug}><Name>{order.vendor_name}</Name></a> : order.vendor_name}</p></div>
     {error && <p className="notice error" role="alert">{error}</p>}
     <div className="trackLayout">
       <section className="panel" aria-labelledby="progress"><div className="panelHead"><h2 id="progress">Progress</h2><button className="secondary" onClick={load} disabled={busy}>{busy ? "Refreshing…" : "Refresh"}</button></div>

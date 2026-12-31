@@ -5,6 +5,7 @@ import { ApiError, getProduct } from "@/lib/api";
 import { Price, ProductImage } from "../../Catalogue";
 import { currentShop, mainOrigin } from "@/lib/shop";
 import { money } from "@/lib/display";
+import Name from "../../Name";
 import OrderButton from "../../stores/[slug]/OrderButton";
 
 type Props = { params: Promise<{id:string}> };
@@ -26,8 +27,8 @@ export default async function ProductDetail({ params }: Props) {
   // Another shop's product must not appear under this shop's name.
   if (shop && shop.slug !== product.vendor_slug) redirect(mainOrigin() + "/products/" + product.id);
   return <div className="shell page"><Link href="/" className="backLink">← {shop ? "All products" : "Marketplace"}</Link><div className="detail">
-    <ProductImage product={product} eager/><section><span className="kicker">{[product.kind === "service" ? "Service" : null, product.category].filter(Boolean).join(" · ")}</span><h1>{product.name}</h1>
-    {product.vendor_slug && !shop && <Link className="shopLink" href={"/stores/" + product.vendor_slug}>{product.vendor_name} →</Link>}
+    <ProductImage product={product} eager/><section><span className="kicker">{[product.kind === "service" ? "Service" : null, product.category].filter(Boolean).join(" · ")}</span><h1><Name>{product.name}</Name></h1>
+    {product.vendor_slug && !shop && <Link className="shopLink" href={"/stores/" + product.vendor_slug}><Name>{product.vendor_name ?? ""}</Name> →</Link>}
     <small>{[product.vendor_locality, product.vendor_city].filter(Boolean).join(", ")}</small><Price product={product}/>
     <p className="copy">{product.description}</p>
     {(product.original_price || product.market_price) && <dl className="referencePrices">
