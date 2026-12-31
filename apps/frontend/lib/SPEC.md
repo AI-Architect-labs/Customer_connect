@@ -9,3 +9,5 @@ Update this file whenever this folder gains or loses a responsibility, a key dep
 `orders.ts` remembers tracking links in this browser and parses pasted links.
 
 `photo.ts` shrinks a product photo in the browser to the size the API stores.
+
+`shop.ts` recognises a shop's own address from the host name and gives pages the current shop.

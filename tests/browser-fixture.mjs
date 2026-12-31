@@ -67,7 +67,10 @@ export async function startFixture(t) {
     });
     req.pipe(upstream);
   });
-  const origin = "http://" + host + ":" + await listen(gateway);
+  const gatewayPort = await listen(gateway);
+  const origin = "http://" + host + ":" + gatewayPort;
+  // The IP address plays the hosting provider's own address. Browsers send every *.localhost name to loopback.
+  const domain = "shops.localhost:" + gatewayPort;
   t.after(async () => {
     gateway.closeAllConnections();
     await new Promise(resolve => gateway.close(resolve));
@@ -75,7 +78,7 @@ export async function startFixture(t) {
   const apiOrigin = "http://" + host + ":" + apiPort;
   const env = {
     ...process.env, ENVIRONMENT: "test", PYTHONPATH: root, DATABASE_URL: "sqlite:///./test.db",
-    MEDIA_ROOT: path.join(scratch, "uploads"), PUBLIC_API_ORIGIN: origin, CORS_ORIGINS: origin,
+    MEDIA_ROOT: path.join(scratch, "uploads"), PUBLIC_API_ORIGIN: origin, CORS_ORIGINS: origin + ",http://" + domain, SHOP_DOMAIN: domain,
     JWT_SECRET: randomBytes(48).toString("hex"), API_INTERNAL_ORIGIN: apiOrigin,
     NEXT_TELEMETRY_DISABLED: "1"
   };
@@ -91,5 +94,5 @@ export async function startFixture(t) {
       await rm(scratch, { recursive: true, force: true, maxRetries: 3, retryDelay: 300 });
     }
   });
-  return origin;
+  return { origin, domain };
 }

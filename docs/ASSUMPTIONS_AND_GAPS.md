@@ -21,7 +21,7 @@ This file separates **what the source requirement explicitly asks for** from **M
 The source says each vendor has its respective database. The MVP uses **one shared relational database with strict `vendor_id` ownership boundaries**, not one physical database per vendor. This is a deliberate operational choice for an early multi-tenant product. If business/regulatory isolation later requires database-per-tenant, the repository/service boundaries are designed so persistence can evolve.
 
 ### 2. Vendor domain
-The source asks the vendor to enter a domain name and receive a vendor-specific website/application. The MVP immediately creates `/stores/{vendor-slug}`. Automated custom DNS/domain provisioning is deferred.
+The source asks the vendor to enter a domain name and receive a vendor-specific website/application. The MVP immediately creates `/stores/{vendor-slug}`. Each shop can also open at a subdomain of the platform domain (`SHOP_DOMAIN`). Domains owned by individual vendors are deferred.
 
 ### 3. WhatsApp
 The MVP uses a `wa.me` deep link and direct vendor/customer chat. It does not yet use the official WhatsApp Business API, a WhatsApp bot, webhooks, or WhatsApp conversation storage.

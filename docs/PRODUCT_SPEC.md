@@ -7,7 +7,7 @@ Small and medium local vendors can have good products without the capital, locat
 
 ### Vendor
 - Registers a business.
-- Receives a unique store slug.
+- Receives a unique store slug, and its own web address such as `ravi.customer-connect.in` when the platform domain is set.
 - Maintains business profile and WhatsApp number.
 - Adds, updates and retires products and services.
 - Can show a product/demonstration video link.
@@ -33,7 +33,7 @@ Public directory of active vendors. It supports discovery and gives every early-
 - In-platform online payments.
 - Courier aggregation (Uber/Rapido APIs).
 - WhatsApp Business API bot or message archival.
-- Custom DNS/domain provisioning.
+- Domains owned by individual vendors.
 - Public reviews/ratings. Feedback is private until a moderation policy exists.
 - Automatic notifications. Customers open the tracking link to see changes.
 - Appointment calendars and availability slots. A preferred date is a request only.

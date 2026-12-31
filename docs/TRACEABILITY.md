@@ -14,6 +14,7 @@ The original brief is in `docs/source/CUSTOMER_CONNECT_v0.1.docx` and the first-
 | Private customer and vendor feedback | `routes/feedback.py`, `FeedbackForm.tsx`, `scripts/feedback.py` | `test_tracking.py` sharing, duplicates and spam field. Browser sends all three forms. Rehearsal lists feedback as operator. |
 | Filters by type, category and price | `repositories/products.py`, `app/page.tsx` | API filter tests and browser category and price checks |
 | Password change and assisted recovery | `routes/auth.py`, `PasswordForm.tsx`, `scripts/vendor_password.py` | API tests, browser change and re-login, rehearsal reset |
+| Shop's own web address | `lib/shop.ts`, `proxy.ts`, `app/layout.tsx`, `services/slug.py`, `scripts/trial_server.py` | `test_slug.py`, `test_runtime.py`. Browser searches, orders, tracks and cancels on a shop subdomain and checks redirects and old links. |
 | Accessibility | Labels, focus, native radios, status messages | axe-core WCAG 2.2 A/AA checks on every captured screen. No manual screen-reader test. |
 | Responsive workflows, feedback and navigation | `app/globals.css`, `Catalogue.tsx`, loading, error and not-found routes | Browser tests desktop and phone layouts, invalid price, success, logged-out redirect and empty search |
 | Sessions, validation, abuse limits and moderation | `core`, `schemas`, `scripts/vendor_visibility.py` | `test_runtime.py`, `test_workflows.py`, `tests/test_vendor_visibility.py` |
@@ -21,4 +22,4 @@ The original brief is in `docs/source/CUSTOMER_CONNECT_v0.1.docx` and the first-
 | Self-hosting, health and rollback | `compose.production.yml`, `infra`, `scripts/release.py` | Docker image build, Compose rehearsal, readiness, rollback and restore checks |
 | Continuity and KT | `AGENTS.md`, folder SPECs, `docs`, `infra/docker/README.md` | Repository contract tests, folder-spec check, baseline and release history |
 
-Backend paths are relative to `apps/backend/app`, UI paths to `apps/frontend`, and backend test names to `apps/backend/tests`. Mandatory customer accounts, in-platform payments, courier quotes, automatic custom domains, geocoded distance and conversation storage remain future scope documented in the MVP handover.
+Backend paths are relative to `apps/backend/app`, UI paths to `apps/frontend`, and backend test names to `apps/backend/tests`. Mandatory customer accounts, in-platform payments, courier quotes, domains owned by individual vendors, geocoded distance and conversation storage remain future scope documented in the MVP handover.

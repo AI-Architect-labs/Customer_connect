@@ -4,6 +4,9 @@ export function money(value: string | number) {
 export function mediaUrl(value?: string | null): string | undefined {
   if (!value) return;
   if (/^\/media\/[A-Za-z0-9_./-]+$/.test(value) && !value.includes("..")) return value;
+  // Uploaded photos are served on every address of this site, so load them from the one in use.
+  const uploaded = value.match(/^https?:\/\/[^/]+(\/media\/products\/[0-9]+\/[0-9a-f]{32}\.(?:jpg|png|webp))$/);
+  if (uploaded) return uploaded[1];
   try {
     const url = new URL(value);
     if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) {

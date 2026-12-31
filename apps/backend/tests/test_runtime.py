@@ -69,3 +69,20 @@ def test_limits_can_follow_a_trusted_edge_header():
     scope = {"headers": [(b"cf-connecting-ip", b"203.0.113.9")], "client": ("10.0.0.1", 1)}
     assert TrafficLimits(None, "").address(scope) == "10.0.0.1"
     assert TrafficLimits(None, "", "CF-Connecting-IP").address(scope) == "203.0.113.9"
+
+
+def test_shop_domain_is_a_bare_domain():
+    assert Settings(_env_file=None, shop_domain=" Shops.Example.org ").shop_domain == "shops.example.org"
+    for value in ("https://example.org", "*.example.org", "example.org/path", "example"):
+        with pytest.raises(ValidationError):
+            Settings(_env_file=None, shop_domain=value)
+
+
+def test_trial_keeps_the_host_address_working_beside_the_domain():
+    from scripts.trial_server import site_origins
+
+    host = {"RENDER_EXTERNAL_URL": "https://trial.example.com"}
+    assert site_origins(host) == ["https://trial.example.com"]
+    assert site_origins({**host, "SHOP_DOMAIN": "example.org"}) == [
+        "https://example.org", "https://trial.example.com"
+    ]

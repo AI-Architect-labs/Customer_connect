@@ -119,11 +119,13 @@ customer-connect/
   apps/frontend/lib/display.ts
   apps/frontend/lib/orders.ts
   apps/frontend/lib/photo.ts
+  apps/frontend/lib/shop.ts
   apps/frontend/lib/types.ts
   apps/frontend/next-env.d.ts
   apps/frontend/next.config.ts
   apps/frontend/package-lock.json
   apps/frontend/package.json
+  apps/frontend/proxy.ts
   apps/frontend/tsconfig.json
   compose.production.yml
   conftest.py

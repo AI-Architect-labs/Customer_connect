@@ -98,10 +98,10 @@ export default function Dashboard() {
   }
 
   const rows = tab === "Catalogue" ? products : tab === "Orders" ? orders : feedback;
-  const storePath = vendor ? "/stores/" + vendor.slug : "";
+  const storeUrl = vendor ? vendor.shop_url ?? location.origin + "/stores/" + vendor.slug : "";
   return <div className="shell page">
     {vendor && <>
-      <div className="dashboardHead"><div><span className="kicker">Vendor workspace</span><h1>{vendor.business_name}</h1><div className="actions"><Link href={storePath}>View storefront →</Link><CopyButton text={location.origin + storePath} label="Copy store link" /></div></div>
+      <div className="dashboardHead"><div><span className="kicker">Vendor workspace</span><h1>{vendor.business_name}</h1><div className="actions"><a href={storeUrl}>View storefront →</a><CopyButton text={storeUrl} label="Copy store link" /></div></div>
         <button className="secondary" onClick={logout} disabled={busy}>Log out</button></div>
       {summary && <ul className="stats"><li><strong>{summary.waiting}</strong>Waiting for you</li><li><strong>{summary.open_orders}</strong>Open orders</li><li><strong>{summary.open_enquiries}</strong>Open enquiries</li><li><strong>{summary.average_rating ?? "–"}</strong>Average rating</li></ul>}
       <nav className="tabBar" aria-label="Store management">{TABS.map(value => <button key={value} aria-pressed={tab === value} onClick={() => selectTab(value)}>{value}</button>)}</nav>
@@ -126,7 +126,7 @@ export default function Dashboard() {
           ? <div className="actions"><button className="secondary" onClick={() => { setEditing(item); setMessage(""); window.scrollTo({ top: 0, behavior: "instant" }); }}>Edit <span className="srOnly">{item.name}</span></button><button className="danger" onClick={() => setRetiring(item.id)}>Retire <span className="srOnly">{item.name}</span></button></div>
           : <div className="actions"><span>Remove from public sale?</span><button className="danger" disabled={busy} onClick={() => retire(item)}>Confirm retirement</button><button className="secondary" onClick={() => setRetiring(null)}>Cancel</button></div>}
       </article>)}
-      {tab === "Orders" && orders.slice(0, PAGE_SIZE).map(order => <OrderCard key={order.id} order={order} onFailure={signedOut}
+      {tab === "Orders" && orders.slice(0, PAGE_SIZE).map(order => <OrderCard key={order.id} order={order} onFailure={signedOut} site={vendor.shop_url ?? location.origin}
         onChange={saved => { setOrders(list => list.map(row => row.id === saved.id ? saved : row)); loadSummary(); }} />)}
       {tab === "Feedback" && <FeedbackList rows={feedback.slice(0, PAGE_SIZE)} summary={summary} />}
       {(page > 1 || rows.length > PAGE_SIZE) && <nav className="pager" aria-label="Workspace pages">{page > 1 && <button onClick={() => setPage(page - 1)}>Previous</button>}<span>Page {page}</span>{rows.length > PAGE_SIZE && <button onClick={() => setPage(page + 1)}>Next</button>}</nav>}

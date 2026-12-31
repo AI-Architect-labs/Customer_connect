@@ -21,6 +21,28 @@ Render's own free PostgreSQL expires 30 days after creation, so it does not leav
 
 `main` deploys automatically after GitHub checks pass, provided the Render service is connected through a GitHub account. Otherwise use **Manual Deploy > Deploy latest commit**. Never commit or share the connection string: it gives full access to customer data.
 
+## Add a domain
+
+With a domain, the marketplace opens at `example.com` and each shop at its own address, such as `ravi.example.com`. The `onrender.com` address and every `/stores/...` link keep working. Values below come from [Render's custom domain guide](https://render.com/docs/custom-domains), read on 31 December 2026. If the Render dashboard shows different values, use those.
+
+1. In Render, open the service, then **Settings > Custom Domains**. Add `example.com` and `*.example.com`. Render adds `www` itself.
+2. Add these records where the domain was bought. Remove any AAAA, parking or forwarding records for `@`, `www` and `*`.
+
+| Type | Name | Value |
+|---|---|---|
+| ALIAS or ANAME, otherwise A | `@` | `customer-connect-trial.onrender.com`, or `216.24.57.1` for an A record |
+| CNAME | `www` | `customer-connect-trial.onrender.com` |
+| CNAME | `*` | `customer-connect-trial.onrender.com` |
+| CNAME | `_acme-challenge` | `customer-connect-trial.verify.renderdns.com` |
+| CNAME | `_cf-custom-hostname` | `customer-connect-trial.hostname.renderdns.com` |
+
+3. Press **Verify** beside each domain and wait until both show a certificate.
+4. Under **Environment**, add `SHOP_DOMAIN` with the bare domain, such as `example.com`, and save. Do this last: from then on the workspace hands out shop addresses, which must already open.
+
+Vendors sign in on the main domain or the `onrender.com` address. Orders saved under **Track order** belong to the address where they were placed. To undo everything, delete `SHOP_DOMAIN`.
+
+The Hobby workspace includes two custom domains. Leave **Render Subdomain** enabled.
+
 ## Look after it
 
 Run operator tools on a trusted computer from the repository root. Paste the connection string when asked, so it stays out of command history.

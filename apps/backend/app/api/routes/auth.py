@@ -84,9 +84,7 @@ def register_vendor(
         db.flush()
         slug = unique_slug(
             payload.requested_slug or payload.business_name,
-            lambda candidate: (
-                candidate in {"me", "brand-board"} or slug_exists(db, candidate)
-            ),
+            lambda candidate: slug_exists(db, candidate),
         )
         vendor = Vendor(
             owner_user_id=user.id,

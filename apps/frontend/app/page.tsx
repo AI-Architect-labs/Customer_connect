@@ -1,12 +1,22 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getCategories, getProducts, pageNumber, PAGE_SIZE } from "@/lib/api";
+import { currentShop } from "@/lib/shop";
 import { Pager, ProductGrid } from "./Catalogue";
+import Storefront, { generateMetadata as shopMetadata } from "./stores/[slug]/page";
 
 type Query = { q?: string; city?: string; sort?: string; stock_status?: string; kind?: string; category?: string; min_price?: string; max_price?: string; page?: string };
 const text = (value: unknown, limit: number) => String(value ?? "").trim().slice(0, limit);
 const price = (value: unknown) => /^\d{1,9}(\.\d{1,2})?$/.test(text(value, 12)) ? text(value, 12) : "";
 
+export async function generateMetadata(): Promise<Metadata> {
+  const shop = await currentShop();
+  return shop ? shopMetadata({ params: Promise.resolve(shop) }) : {};
+}
+
 export default async function Home({ searchParams }: { searchParams: Promise<Query> }) {
+  const shop = await currentShop();
+  if (shop) return <Storefront params={Promise.resolve(shop)} searchParams={searchParams}/>;
   const params = await searchParams;
   const filters = {
     q: text(params.q, 160), city: text(params.city, 100), category: text(params.category, 100),

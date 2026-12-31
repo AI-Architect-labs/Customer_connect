@@ -1,12 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { currentShop, mainOrigin } from "@/lib/shop";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: { default: "Customer Connect · Local marketplace", template: "%s · Customer Connect" },
-  description: "Discover independent shops, explore their catalogues, and order directly with a local business.",
-};
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export async function generateMetadata(): Promise<Metadata> {
+  const shop = await currentShop();
+  if (shop) return { title: { default: shop.name, template: "%s · " + shop.name.replaceAll("%", "") } };
+  return {
+    title: { default: "Customer Connect · Local marketplace", template: "%s · Customer Connect" },
+    description: "Discover independent shops, explore their catalogues, and order directly with a local business.",
+  };
+}
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const shop = await currentShop();
+  if (shop) return <html lang="en"><body>
+    <a className="skip" href="#main">Skip to content</a>
+    <header><div className="shell mast"><Link href="/" className="brand">{shop.name}</Link>
+      <nav aria-label="Main navigation"><Link href="/">Products</Link><Link href="/track">Track order</Link></nav>
+    </div></header>
+    <main id="main">{children}</main>
+    <footer><div className="shell footer"><span>{shop.name}</span><nav aria-label="Footer"><a href={mainOrigin()}>Powered by Customer Connect</a></nav></div></footer>
+  </body></html>;
   return <html lang="en"><body>
     <a className="skip" href="#main">Skip to content</a>
     <header><div className="shell mast"><Link href="/" className="brand"><span className="mark" aria-hidden="true">cc</span>Customer Connect</Link>

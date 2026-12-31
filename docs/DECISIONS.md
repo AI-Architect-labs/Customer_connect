@@ -5,7 +5,7 @@ The first three decisions come from the original MVP handover. The remaining dec
 | Decision | Reason and consequence |
 |---|---|
 | Keep a shared SQL database with vendor ownership keys | One owner-operated service can back up and migrate all storefronts together. Public queries filter for active businesses and catalogue entries. Seller queries must constrain every resource by authenticated vendor. |
-| Keep permanent store slugs under one domain | Sellers get a shareable identity immediately. Custom domains would require independent DNS ownership and TLS operations. |
+| Keep permanent store slugs under one domain | Sellers get a shareable identity immediately. Domains owned by individual sellers would require independent DNS ownership and TLS operations. |
 | Keep guest orders and direct vendor fulfilment | The household business examples depend on a low-friction conversation. The platform records the order and estimated total. The parties arrange delivery, payment and confirmation privately. |
 | Add an explicit WhatsApp review step | Persist the order before showing the handoff. A hosted image URL fits inside prefilled text. Media delivery via a business sender has different permissions, cost and sender identity. |
 | Use a revocable browser session | An HttpOnly cookie keeps the credential out of application storage. Backing the signed token with a database session enables logout and expiration. Existing passwords remain usable. Sellers sign in again after the upgrade. |
@@ -24,3 +24,6 @@ The first three decisions come from the original MVP handover. The remaining dec
 | Recover from the snapshot after a failed schema upgrade | The previous release rejects revision 2. Additive changes make the upgrade safe to repeat, but going back to an older release needs the pre-deploy backup. |
 | Run the invited trial on Render and Neon | Both have free plans, and the database plan has no 30-day expiry. One container fits the memory limit. The self-hosted design is unchanged. |
 | Store trial photos in the database | Free hosts erase local files. `MEDIA_STORAGE=database` is off by default, so production keeps its media volume. |
+| Open each shop at a subdomain of the platform domain | The owner asked for `ravi.customer-connect.in`. One wildcard record covers every shop, and `/stores/` links stay valid. It is off until `SHOP_DOMAIN` is set. |
+| Serve only the shop, its products and order tracking on a shop address | Vendor sign-in stays on the main domain, so the session cookie never reaches a shop address. Another shop's product redirects to the marketplace. |
+| Limit new slugs to 63 characters and reserve some names | DNS labels allow no more, and names such as `www`, `mail` or `support` could mislead visitors. Existing slugs are unchanged. |

@@ -52,7 +52,7 @@ export type Order = {
   customer_note: string | null;
   created_at: string;
 };
-export type VendorProfile = Vendor & { whatsapp_number: string; contact_phone: string | null };
+export type VendorProfile = Vendor & { shop_url: string | null; whatsapp_number: string; contact_phone: string | null };
 
 export type OrderUpdate = { status: string; label: string; actor: string; note: string | null; created_at: string };
 export type Tracking = {

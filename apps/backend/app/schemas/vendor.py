@@ -1,5 +1,6 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
+from ..services.slug import shop_url
 from .fields import Phone, Timestamp, WebURL
 
 
@@ -20,6 +21,11 @@ class VendorPublic(BaseModel):
 class VendorPrivate(VendorPublic):
     whatsapp_number: str
     contact_phone: str | None
+
+    @computed_field
+    @property
+    def shop_url(self) -> str | None:
+        return shop_url(self.slug)
 
 
 class VendorUpdate(BaseModel):

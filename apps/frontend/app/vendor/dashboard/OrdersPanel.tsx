@@ -14,9 +14,9 @@ const ACTIONS: Record<string, string> = {
 };
 const FINAL = ["cancelled", "declined"];
 
-type Props = { order: Order; onChange: (order: Order) => void; onFailure: (error: unknown) => void };
+type Props = { order: Order; site: string; onChange: (order: Order) => void; onFailure: (error: unknown) => void };
 
-export default function OrderCard({ order, onChange, onFailure }: Props) {
+export default function OrderCard({ order, site, onChange, onFailure }: Props) {
   const [busy, setBusy] = useState(false);
   const [choice, setChoice] = useState(order.status);
   const [message, setMessage] = useState("");
@@ -48,7 +48,7 @@ export default function OrderCard({ order, onChange, onFailure }: Props) {
   }
   const issueLink = () => run(async () => {
     const { tracking_token } = await api<{ tracking_token: string }>("/orders/" + order.id + "/tracking-link", { method: "POST" });
-    setLink(location.origin + trackingPath(tracking_token));
+    setLink(site + trackingPath(tracking_token));
     setReplacing(false);
   });
   function chatWithLink() {

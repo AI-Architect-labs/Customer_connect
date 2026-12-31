@@ -1,9 +1,10 @@
+import re
 from functools import lru_cache
 from secrets import token_urlsafe
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,6 +21,8 @@ class Settings(BaseSettings):
     media_root: str = "data/uploads"
     # "database" suits hosts whose disk is erased on restart.
     media_storage: Literal["disk", "database"] = "disk"
+    # Each shop also opens at {slug}.{shop_domain} when this is set. Needs wildcard DNS and TLS.
+    shop_domain: str = ""
     # Header holding the visitor address, set only behind an edge that overwrites it.
     client_ip_header: str = ""
 
@@ -34,6 +37,16 @@ class Settings(BaseSettings):
             for value in self.cors_origins.split(",")
             if value.strip()
         ]
+
+    @field_validator("shop_domain")
+    @classmethod
+    def plain_domain(cls, value: str) -> str:
+        value = value.strip().lower()
+        if value and not re.fullmatch(
+            r"([a-z0-9-]+\.)*localhost(:[0-9]+)?|([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]", value
+        ):
+            raise ValueError("SHOP_DOMAIN is a bare domain such as example.com")
+        return value
 
     @model_validator(mode="after")
     def validate_runtime(self):

@@ -17,15 +17,22 @@ def database_url(value: str) -> str:
     return urlunsplit(("postgresql+psycopg", host, parts.path, parts.query, ""))
 
 
+def site_origins(environ) -> list[str]:
+    """Addresses where vendors can sign in, main one first. The host's own address always keeps working."""
+    domain = environ.get("SHOP_DOMAIN", "").strip().lower()
+    found = [environ.get("PUBLIC_ORIGIN"), domain and f"https://{domain}", environ.get("RENDER_EXTERNAL_URL")]
+    return list(dict.fromkeys(value.rstrip("/") for value in found if value)) or [""]
+
+
 def main() -> int:
     try:
         url = database_url(os.environ.get("DATABASE_URL", ""))
     except ValueError as error:
         print(error, file=sys.stderr)
         return 1
-    origin = (os.environ.get("PUBLIC_ORIGIN") or os.environ.get("RENDER_EXTERNAL_URL", "")).rstrip("/")
-    env = {**os.environ, "ENVIRONMENT": "production", "DATABASE_URL": url, "PUBLIC_API_ORIGIN": origin,
-           "CORS_ORIGINS": origin, "MEDIA_STORAGE": "database", "ACCESS_TOKEN_EXPIRE_MINUTES": "1440"}
+    origins = site_origins(os.environ)
+    env = {**os.environ, "ENVIRONMENT": "production", "DATABASE_URL": url, "PUBLIC_API_ORIGIN": origins[0],
+           "CORS_ORIGINS": ",".join(origins), "MEDIA_STORAGE": "database", "ACCESS_TOKEN_EXPIRE_MINUTES": "1440"}
     subprocess.run([sys.executable, "-m", "scripts.migrate"], env=env, check=True)
     # The page server never needs database or signing credentials.
     web_env = {name: value for name, value in os.environ.items() if name not in {"DATABASE_URL", "JWT_SECRET"}}

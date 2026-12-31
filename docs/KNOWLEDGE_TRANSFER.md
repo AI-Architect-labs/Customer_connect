@@ -21,7 +21,7 @@ If the implementation no longer matches a spec, update both in the same change.
 
 ## Decision log
 - Shared multi-tenant DB with `vendor_id`, not one physical DB per vendor.
-- Storefront slug now; custom domains later.
+- Storefront slug, plus a subdomain per shop when `SHOP_DOMAIN` is set; vendor-owned domains later.
 - WhatsApp deep link now; official Business API/bot later.
 - Guest order initiation now; customer identity/accounts later.
 
@@ -38,3 +38,4 @@ Run the Python suite and the folder-spec check from the root. Build the frontend
 - Schema revisions are frozen in `scripts/schema_v1.py` and `schema_v2.py`. Add `schema_v3.py` for the next change.
 - `conftest.py` forces a test configuration, so tests never read `.env` or a real database.
 - The GitHub repository previously held AgriConnect, a separate Next.js and Firebase application. Its history remains in Git.
+- Shop addresses: `apps/frontend/proxy.ts` decides which site a request is for and passes the shop in a header. Pages read it with `currentShop()`. To try it locally, set `SHOP_DOMAIN=shops.localhost:3000` for both services.

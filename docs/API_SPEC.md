@@ -8,7 +8,7 @@ FastAPI publishes request fields, response types and constraints at `/openapi.js
 | POST | `/auth/register/vendor`, `/auth/login` | Create owner and store or sign in. Browser mode sets cookie. API clients receive bearer credentials. |
 | POST | `/auth/logout` | Revoke current session and expire cookie |
 | GET | `/vendors/brand-board` | Active businesses, filter by q, city and business_type |
-| GET, PATCH | `/vendors/me` | Read or edit authenticated business and private contact fields |
+| GET, PATCH | `/vendors/me` | Read or edit authenticated business and private contact fields. `shop_url` is the shop's own address, or null without `SHOP_DOMAIN`. |
 | GET | `/vendors/{slug}`, `/vendors/{slug}/products` | Public store and catalogue. Products accept q. |
 | GET | `/products`, `/products/{id}` | Search or read product with vendor. Search by q, city, business_type, category, kind (product, service), min_price, max_price, stock_status and sort (newest, price_asc, price_desc). |
 | GET | `/products/vendor/mine` | Owner catalogue |

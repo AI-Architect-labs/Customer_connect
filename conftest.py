@@ -14,5 +14,6 @@ os.environ.update(
     CORS_ORIGINS="http://localhost:3000",
     PUBLIC_API_ORIGIN="http://localhost:8000",
     DEFAULT_PHONE_REGION="IN",
+    SHOP_DOMAIN="",
     MEDIA_ROOT=str(_scratch / "uploads"),
 )

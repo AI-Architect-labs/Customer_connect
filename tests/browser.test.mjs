@@ -10,13 +10,16 @@ import { startFixture } from "./browser-fixture.mjs";
 const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
 test("seller and guest complete orders, enquiries, tracking and feedback", { timeout: 300000 }, async t => {
-  const origin = await startFixture(t);
+  const { origin, domain } = await startFixture(t);
   const browser = await chromium.launch(process.env.CC_BROWSER ? { executablePath: process.env.CC_BROWSER } : { channel: "chrome" });
   t.after(() => browser.close());
   const errors = [];
   async function pageFor(width, height) {
     const context = await browser.newContext({ viewport: { width, height } });
-    await context.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await context.route("**/*", route => {
+      const { host } = new URL(route.request().url());
+      return host === new URL(origin).host || host === domain || host.endsWith("." + domain) ? route.continue() : route.abort();
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(12000);
     page.on("pageerror", err => errors.push(err.message));
@@ -275,6 +278,62 @@ test("seller and guest complete orders, enquiries, tracking and feedback", { tim
   await seller.getByLabel("Password").fill(newPassword);
   await button(seller,"Sign in").click();
   await button(seller,"Catalogue").click();
+
+  // The shop's own address shows only that shop. The marketplace keeps everything else.
+  const shopOrigin = "http://river-loom-studio." + domain;
+  const main = "http://" + domain;
+  assert.equal(await seller.getByRole("link",{name:/View storefront/}).getAttribute("href"), shopOrigin);
+  assert.equal(new URL(secondLink).origin, shopOrigin);
+  const rival = await (await fetch(origin + "/api/v1/auth/register/vendor", { method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({ email:"rival@example.com", password:randomBytes(18).toString("hex"), business_name:"Rival Weaves", business_type:"Textiles", whatsapp_number:"+12025550124" }) })).json();
+  const rivalItem = await (await fetch(origin + "/api/v1/products", { method:"POST", headers:{"Content-Type":"application/json", Authorization:"Bearer " + rival.access_token},
+    body:JSON.stringify({ name:"Rival rug", selling_price:"100" }) })).json();
+  const shopper = await pageFor(390, 844);
+  await shopper.goto(shopOrigin);
+  await shopper.getByRole("heading",{name:shop, level:1}).waitFor();
+  assert.equal(await shopper.title(), shop);
+  assert.equal(await shopper.locator("header .brand").innerText(), shop);
+  assert.deepEqual(await shopper.locator("a").evaluateAll((links, own) => links.map(a => new URL(a.href)).filter(url => url.origin !== own).map(url => url.href), shopOrigin), [main + "/"]);
+  assert.equal(await shopper.getByText("Rival rug").count(), 0);
+  await verifyLayout(shopper, "shop-address-mobile");
+  await shopper.getByLabel("Search this store").fill("indigo");
+  await button(shopper,"Search catalogue").click();
+  await shopper.waitForURL(shopOrigin + "/?q=indigo");
+  await shopper.getByRole("link",{name:item,exact:true}).click();
+  await shopper.getByRole("heading",{name:item, level:1}).waitFor();
+  assert.ok(shopper.url().startsWith(shopOrigin + "/products/"));
+  assert.equal(await shopper.title(), item + " · " + shop);
+  await shopper.waitForFunction(() => document.querySelector(".detail img")?.naturalWidth > 0);
+  await button(shopper,"Order on WhatsApp").click();
+  await shopper.getByLabel("Your name").fill("Shop visitor");
+  await shopper.getByLabel("Phone number").fill("+12025550126");
+  await button(shopper,"Create order").click();
+  await shopper.getByRole("link",{name:"Track progress"}).click();
+  await shopper.getByRole("heading",{name:"Order placed", level:1}).waitFor();
+  assert.ok(shopper.url().startsWith(shopOrigin + "/track#"));
+  await button(shopper,"Cancel this order").click();
+  await button(shopper,"Confirm cancellation").click();
+  await shopper.getByRole("heading",{name:"Cancelled", level:1}).waitFor();
+  await verifyLayout(shopper, "shop-address-track-mobile");
+  assert.equal(await shopper.evaluate(() => fetch("/api/v1/auth/login", { method:"POST", headers:{"Content-Type":"application/json","X-Requested-With":"CustomerConnect"},
+    body:JSON.stringify({ email:"seller@example.com", password:"not-the-password" }) }).then(r => r.status)), 401);
+  for (const [from, to] of [
+    [shopOrigin + "/stores/river-loom-studio?q=indigo", shopOrigin + "/?q=indigo"],
+    [shopOrigin + "/vendor/login", main + "/vendor/login"],
+    [shopOrigin + "/brand-board", main + "/brand-board"],
+    [shopOrigin + "/products/" + rivalItem.id, main + "/products/" + rivalItem.id],
+    [main.replace("//", "//www.") + "/brand-board", main + "/brand-board"],
+  ]) {
+    await shopper.goto(from);
+    await shopper.waitForURL(to);
+  }
+  await shopper.goto("http://no-such-shop." + domain);
+  await shopper.getByRole("heading",{name:"Page unavailable"}).waitFor();
+  for (const site of [origin, main]) {
+    await shopper.goto(site + "/stores/river-loom-studio");
+    await shopper.getByRole("heading",{name:shop, level:1}).waitFor();
+    await shopper.getByRole("link",{name:/Brand Board/}).first().waitFor();
+  }
   await button(seller,"Retire " + item).click();
   await button(seller,"Confirm retirement").click();
   await seller.getByText("Product retired.").waitFor();
