@@ -30,7 +30,7 @@ export default async function ProductDetail({ params }: Props) {
     <ProductImage product={product} eager/><section><span className="kicker">{[product.kind === "service" ? "Service" : null, product.category].filter(Boolean).join(" · ")}</span><h1><Name>{product.name}</Name></h1>
     {product.vendor_slug && !shop && <Link className="shopLink" href={"/stores/" + product.vendor_slug}><Name>{product.vendor_name ?? ""}</Name> →</Link>}
     <small>{[product.vendor_locality, product.vendor_city].filter(Boolean).join(", ")}</small><Price product={product}/>
-    <p className="copy">{product.description}</p>
+    <p className="copy">{product.description && <Name>{product.description}</Name>}</p>
     {(product.original_price || product.market_price) && <dl className="referencePrices">
       {product.original_price && <><dt>Original price</dt><dd>{money(product.original_price)}</dd></>}
       {product.market_price && <><dt>Market price</dt><dd>{money(product.market_price)}</dd></>}

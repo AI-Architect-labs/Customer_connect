@@ -320,7 +320,7 @@ test("seller and guest complete orders, enquiries, tracking and feedback", { tim
   const rival = await (await fetch(origin + "/api/v1/auth/register/vendor", { method:"POST", headers:{"Content-Type":"application/json"},
     body:JSON.stringify({ email:"rival@example.com", password:randomBytes(18).toString("hex"), business_name:"Sri Venkateshwara Agro-Fertilizers & Refrigeration", business_type:"Textiles", whatsapp_number:"+12025550124" }) })).json();
   const rivalItem = await (await fetch(origin + "/api/v1/products", { method:"POST", headers:{"Content-Type":"application/json", Authorization:"Bearer " + rival.access_token},
-    body:JSON.stringify({ name:"Men's Casual Cotton T-Shirt", selling_price:"100" }) })).json();
+    body:JSON.stringify({ name:"Men's Casual Cotton T-Shirt", selling_price:"100", description:"Comfortable everyday men's cotton T-shirt with a modern casual design." }) })).json();
   const shopper = await pageFor(390, 844);
   await shopper.goto(shopOrigin);
   await shopper.getByRole("heading",{name:shop, level:1}).waitFor();

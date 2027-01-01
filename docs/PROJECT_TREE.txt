@@ -86,6 +86,7 @@ customer-connect/
   apps/frontend/app/brand-board/SPEC.md
   apps/frontend/app/brand-board/page.tsx
   apps/frontend/app/error.tsx
+  apps/frontend/app/favicon.ico
   apps/frontend/app/feedback/SPEC.md
   apps/frontend/app/feedback/page.tsx
   apps/frontend/app/globals.css
