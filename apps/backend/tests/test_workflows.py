@@ -292,3 +292,28 @@ def test_photos_can_live_in_the_database(isolated, tmp_path, monkeypatch):
     assert not (tmp_path / "media").exists()
     assert client.get(path.replace(".webp", "0.webp")).status_code == 404
     assert upload().status_code == 409
+
+
+def test_vendor_uploads_and_removes_own_logo(isolated):
+    client, _ = isolated
+    seller = create_vendor(client, "logo")
+    other = create_vendor(client, "nologo")
+    png = BytesIO()
+    Image.new("RGB", (30, 12), "green").save(png, "PNG")
+    files = {"image": ("logo.png", png.getvalue(), "image/png")}
+    url = "/api/v1/vendors/me/logo"
+    assert client.post(url, files=files).status_code == 401
+    saved = client.post(url, headers=seller, files=files)
+    assert saved.status_code == 200, saved.text
+    logo = saved.json()["logo_url"]
+    assert logo.startswith("https://shops.example.org/media/products/")
+    assert client.get(logo.removeprefix("https://shops.example.org")).status_code == 200
+    assert client.get("/api/v1/vendors/shop-logo").json()["logo_url"] == logo
+    assert client.get("/api/v1/vendors/me", headers=other).json()["logo_url"] is None
+    bad = {"image": ("logo.png", b"not an image", "image/png")}
+    assert client.post(url, headers=seller, files=bad).status_code == 415
+    # Saving other details keeps the logo. Only an explicit null removes it.
+    kept = client.patch("/api/v1/vendors/me", headers=seller, json={"city": "Guntur"})
+    assert kept.json()["logo_url"] == logo
+    gone = client.patch("/api/v1/vendors/me", headers=seller, json={"logo_url": None})
+    assert gone.json()["logo_url"] is None

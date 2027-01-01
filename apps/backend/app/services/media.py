@@ -8,6 +8,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 from PIL import Image, UnidentifiedImageError
 from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from ..core.config import settings
@@ -97,3 +98,14 @@ def save_image(
         destination.unlink(missing_ok=True)
         raise HTTPException(503, "Image storage unavailable") from None
     return destination, url
+
+
+def commit_image(db: Session, destination: Path | None) -> None:
+    """Commit a saved image, removing its file if the record cannot be stored."""
+    try:
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        if destination:
+            destination.unlink(missing_ok=True)
+        raise

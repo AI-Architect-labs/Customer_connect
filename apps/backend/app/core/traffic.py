@@ -77,7 +77,7 @@ class TrafficLimits:
             )(scope, receive, send)
         if scope["method"] not in {"POST", "PATCH", "PUT"}:
             return await self.app(scope, receive, send)
-        limit = 6 * 1024 * 1024 if path.endswith("/image") else 64 * 1024
+        limit = 6 * 1024 * 1024 if path.endswith(("/image", "/me/logo")) else 64 * 1024
         declared = dict(scope["headers"]).get(b"content-length", b"0")
         if not declared.isdigit() or int(declared) > limit:
             return await JSONResponse(

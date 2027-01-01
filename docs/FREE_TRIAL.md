@@ -68,5 +68,5 @@ docker run --rm -e PGURL -v "${PWD}\backups:/backup" postgres:18-alpine sh -c 'p
 
 - Anyone with the address can open the site and register a store. Search engines are asked not to list it.
 - Tell testers that names, phone numbers and addresses they enter are real data, and agree when it will be deleted.
-- Each store can keep 200 photos. Rate limits reset when the app restarts.
+- Each store can keep 200 photos, counting logos and replaced photos. Rate limits reset when the app restarts.
 - When the trial ends, take a final backup, then delete the Render service and Neon project.

@@ -73,6 +73,17 @@ test("seller and guest complete orders, enquiries, tracking and feedback", { tim
   await seller.getByLabel("City", {exact:true}).fill("Hyderabad");
   await button(seller, "Save profile").click();
   await seller.getByText("Business profile updated.").waitFor();
+  const logoPng = Buffer.from(await seller.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 300; canvas.height = 120;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#a63e25"; ctx.fillRect(0, 0, 300, 120);
+    return canvas.toDataURL().split(",")[1];
+  }), "base64");
+  await seller.getByLabel(/^Shop logo/).setInputFiles({ name:"logo.png", mimeType:"image/png", buffer:logoPng });
+  await button(seller, "Save profile").click();
+  await seller.getByAltText("Current logo").waitFor();
+  assert.equal(await seller.getByAltText("Current logo").evaluate(async img => { await img.decode(); return img.naturalWidth; }), 300);
   await button(seller, "Catalogue").click();
   await button(seller, "Add a product").click();
   await seller.getByLabel("Product name").fill(item);
@@ -124,6 +135,7 @@ test("seller and guest complete orders, enquiries, tracking and feedback", { tim
   await customer.getByRole("link",{name:shop,exact:true}).click();
   await customer.getByRole("heading",{name:shop}).waitFor();
   await customer.getByRole("link",{name:item,exact:true}).waitFor();
+  assert.ok(await customer.locator(".storeHead img").evaluate(async img => { await img.decode(); return img.naturalWidth === 300; }));
   await verifyLayout(customer, "store-mobile");
   await customer.goto(origin);
   await customer.getByRole("heading",{name:"How ordering works"}).waitFor();
@@ -287,6 +299,9 @@ test("seller and guest complete orders, enquiries, tracking and feedback", { tim
   await button(seller,"Change password").click();
   await seller.getByText("Password changed.").waitFor();
   await verifyLayout(seller, "vendor-profile");
+  await seller.getByLabel("Remove the current logo").check();
+  await button(seller,"Save profile").click();
+  await seller.getByAltText("Current logo").waitFor({state:"detached"});
   await button(seller,"Log out").click();
   await seller.waitForURL("**/vendor/login");
   await seller.goto(origin + "/vendor/dashboard");

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -6,6 +6,7 @@ from ...models import Feedback, Order, Product, Vendor
 from ...schemas.product import ProductPublic
 from ...schemas.vendor import VendorPrivate, VendorPublic, VendorSummary, VendorUpdate
 from ...services.lifecycle import FINISHED, STEPS
+from ...services.media import MAX_BYTES, commit_image, save_image
 from ..deps import current_vendor, get_db
 
 router = APIRouter()
@@ -54,6 +55,20 @@ def update_me(
         setattr(vendor, key, value)
     db.add(vendor)
     db.commit()
+    db.refresh(vendor)
+    return vendor
+
+
+@router.post("/me/logo", response_model=VendorPrivate)
+def upload_logo(
+    image: UploadFile = File(...),
+    vendor: Vendor = Depends(current_vendor),
+    db: Session = Depends(get_db),
+):
+    destination, vendor.logo_url = save_image(
+        db, image.file.read(MAX_BYTES + 1), image.content_type, vendor.id
+    )
+    commit_image(db, destination)
     db.refresh(vendor)
     return vendor
 

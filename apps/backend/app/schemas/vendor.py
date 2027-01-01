@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
+from ..services.media import public_image_url
 from ..services.slug import shop_url
 from .fields import Phone, Timestamp, WebURL
 
@@ -16,6 +17,11 @@ class VendorPublic(BaseModel):
     hero_video_url: str | None
     logo_url: str | None
     created_at: Timestamp
+
+    @field_validator("logo_url", mode="before")
+    @classmethod
+    def resolve_logo(cls, value):
+        return public_image_url(value)
 
 
 class VendorPrivate(VendorPublic):

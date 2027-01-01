@@ -3,7 +3,6 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from ...models.product import Product
@@ -16,7 +15,7 @@ from ...schemas.product import (
     ProductPublic,
     ProductUpdate,
 )
-from ...services.media import MAX_BYTES, save_image
+from ...services.media import MAX_BYTES, commit_image, save_image
 from ..deps import current_vendor, get_db
 
 router = APIRouter()
@@ -123,13 +122,7 @@ def upload_product_image(
     destination, product.image_url = save_image(
         db, image.file.read(MAX_BYTES + 1), image.content_type, vendor.id
     )
-    try:
-        db.commit()
-    except SQLAlchemyError:
-        db.rollback()
-        if destination:
-            destination.unlink(missing_ok=True)
-        raise
+    commit_image(db, destination)
     db.refresh(product)
     return product
 

@@ -4,7 +4,7 @@ The original brief is in `docs/source/CUSTOMER_CONNECT_v0.1.docx` and the first-
 
 | Requirement | Implementation | Verification |
 |---|---|---|
-| Register, sign in, sign out, maintain business profile | `api/routes/auth.py`, `vendors.py`, `app/vendor` | `test_workflows.py` session and contact checks, browser registration, profile edit and re-login |
+| Register, sign in, sign out, maintain business profile and logo | `api/routes/auth.py`, `vendors.py`, `app/vendor` | `test_workflows.py` session, contact and logo checks, browser registration, profile edit, logo upload and removal, and re-login |
 | Brand Board, search, price sort, storefront, video link | `repositories/products.py`, `api/routes/vendors.py`, `app/brand-board`, `app/stores`, `app/page.tsx` | API search and storefront regressions; browser discovers seller and searches marketplace; vendor-supplied video provider requires its own playback check |
 | Product details, prices, photo, availability, catalogue CRUD | `schemas/product.py`, `services/media.py`, `app/products`, `app/vendor/dashboard` | API upload, ownership and stock conflict tests; browser publish/upload/edit/view/retire |
 | Guest ordering, vendor handoff and image link | `api/routes/orders.py`, `services/whatsapp.py`, `OrderButton.tsx` | Unit and API tests decode link and compare photo URL, phone, total and reference. Browser inspects WhatsApp destination. |
