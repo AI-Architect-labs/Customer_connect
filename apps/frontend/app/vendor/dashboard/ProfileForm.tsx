@@ -36,8 +36,8 @@ export default function ProfileForm({vendor,onSaved}:{vendor: VendorProfile; onS
     <label>WhatsApp number with country code<input type="tel" name="whatsapp_number" minLength={8} maxLength={32} defaultValue={vendor.whatsapp_number} required/></label>
     <label>Contact phone<input type="tel" name="contact_phone" maxLength={32} defaultValue={vendor.contact_phone ?? ""}/></label>
     <label>City<input name="city" maxLength={100} defaultValue={vendor.city ?? ""}/></label><label>Locality<input name="locality" maxLength={160} defaultValue={vendor.locality ?? ""}/></label>
-    <label>Store video URL<input name="hero_video_url" type="url" defaultValue={vendor.hero_video_url ?? ""}/></label>
-    <div className="logoField">{logo && <div className="avatar large"><img src={logo} alt="Current logo" referrerPolicy="no-referrer"/></div>}
+    <label className="wide">Store video link (optional)<input name="hero_video_url" type="url" defaultValue={vendor.hero_video_url ?? ""}/></label>
+    <div className="wide logoField">{logo && <div className="avatar large"><img src={logo} alt="Current logo" referrerPolicy="no-referrer"/></div>}
       <label>Shop logo (JPEG, PNG or WebP)<input key={logoKey} name="logo_file" type="file" accept="image/jpeg,image/png,image/webp"/><small>Choose a photo from your phone or computer.</small></label>
       {logo && <label className="check" key={logo}><input type="checkbox" name="remove_logo"/>Remove the current logo</label>}</div>
     <label className="wide">About your business<textarea name="description" maxLength={2000} defaultValue={vendor.description ?? ""}/></label>
